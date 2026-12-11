@@ -514,7 +514,7 @@ document.addEventListener('keydown',e=>{if(e.key=='Escape'&&!$('#sheet').hidden)
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=='z'){e.preventDefault();ACT[e.shiftKey?'redo':'undo']();return}
  if((e.key=='Delete'||e.key=='Backspace')&&view=='plan'&&sel){ACT.delsel()}});
 // Difumina el borde derecho de una barra que se desliza cuando quedan opciones fuera de la vista.
-function fade(el){if(el)el.classList.toggle('more',el.scrollWidth-el.clientWidth-el.scrollLeft>4)}
+function fade(el){if(!el)return;const v=el.scrollWidth<=el.clientWidth+1&&el.scrollHeight>el.clientHeight+1;el.classList.toggle('vert',v);el.classList.toggle('more',v?el.scrollHeight-el.clientHeight-el.scrollTop>4:el.scrollWidth-el.clientWidth-el.scrollLeft>4)}
 const fades=()=>{fade($('#tabs'));fade($('.tools'))};
 document.addEventListener('scroll',e=>{if(e.target.matches?.('#tabs,.tools'))fade(e.target)},true);
 window.addEventListener('resize',()=>{if(view=='doc')fitDocs();fades()});
