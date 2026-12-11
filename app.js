@@ -502,6 +502,10 @@ render();
 $('#imp').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
  try{const n=importData(JSON.parse(await f.text()));if(!n){toast('El archivo no trae proyectos nuevos.');return}saveLocal();if(P.sample){P=projects.slice().sort((a,b)=>(b.up||0)-(a.up||0))[0];resetHist()}closeSheet();render();toast(n+(n>1?' proyectos cargados.':' proyecto cargado.'))}
  catch(err){toast('No es un respaldo válido de Cablea.')}});
-if('serviceWorker' in navigator&&location.protocol!='file:')addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+if('serviceWorker' in navigator&&location.protocol!='file:'){
+ // Al llegar una versión nueva, recargar una vez (solo si ya había una versión anterior controlando la página).
+ const had=!!navigator.serviceWorker.controller;let reloaded=false;
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had||reloaded)return;reloaded=true;if(tmr){clearTimeout(tmr);saveLocal()}location.reload()});
+ addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{}))}
 navigator.storage?.persist?.().catch(()=>{});
 }

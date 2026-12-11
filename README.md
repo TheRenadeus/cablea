@@ -33,4 +33,4 @@ y abrir http://localhost:4191.
 
 ## Publicar cambios
 
-Cada vez que cambies archivos, sube el número de `CACHE` en `sw.js` (`cablea-v1` → `cablea-v2`) para que los teléfonos tomen la versión nueva.
+Cada vez que cambies archivos, sube el mismo número en tres lugares para que los teléfonos tomen la versión nueva: `CACHE` en `sw.js` (`cablea-v4` → `cablea-v5`), y `?v=` de `app.css` y `app.js` en `index.html` y en la lista `APP` de `sw.js`. La app se recarga sola cuando detecta la versión nueva.
