@@ -1,5 +1,5 @@
 // Cambia este número cada vez que publiques cambios, para que el teléfono tome la versión nueva.
-const CACHE = 'cablea-v2';
+const CACHE = 'cablea-v3';
 const APP = ['./', './index.html', './app.css', './app.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png'];
 // Librerías para el PDF y el Excel: se guardan al instalar para que funcionen sin conexión.
 const LIBS = [
