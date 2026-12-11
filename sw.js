@@ -1,6 +1,6 @@
 // Cambia este número cada vez que publiques cambios, para que el teléfono tome la versión nueva.
-const CACHE = 'cablea-v5';
-const APP = ['./', './index.html', './app.css?v=5', './app.js?v=5', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png'];
+const CACHE = 'cablea-v6';
+const APP = ['./', './index.html', './app.css?v=6', './app.js?v=6', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png'];
 // Librerías para el PDF y el Excel: se guardan al instalar para que funcionen sin conexión.
 const LIBS = [
   'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',

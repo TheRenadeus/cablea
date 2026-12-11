@@ -20,7 +20,7 @@ svg text{user-select:none}
 .tabs{display:flex;gap:4px;padding:6px 12px;border-bottom:1px solid var(--line);flex:none}
 .tabs button{flex:none;border:0;background:none;padding:8px 14px;border-radius:999px;font-weight:700;color:var(--mut);min-height:44px}
 .tabs button[aria-current=true]{background:var(--btn);color:var(--btnink)}
-main{flex:1;overflow:auto;display:flex;flex-direction:column}
+main{flex:1;overflow:auto;overflow-x:hidden;display:flex;flex-direction:column}
 main.v-plan{overflow:hidden}
 .scroll{overflow-x:auto;scrollbar-width:none}
 .scroll::-webkit-scrollbar{display:none}
@@ -49,6 +49,23 @@ main.v-plan{overflow:hidden}
 .sep{flex:none;width:1px;background:var(--line);margin:4px 2px}
 .wrap{width:100%;max-width:1180px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-right)) 32px max(16px,env(safe-area-inset-left))}
 .narrow{max-width:760px}
+/* cubicación: los grupos se reparten en columnas cuando cabe más de una */
+.wide .lead{max-width:760px}
+.mcols{columns:2 380px;column-gap:48px}
+.grp{break-inside:avoid}
+.grp h3{margin-top:20px}
+/* presupuesto: en pantallas anchas los totales quedan fijos al costado */
+.prel{max-width:760px}
+.pside .pbtn{display:none}
+.pside{margin-top:18px}
+@media(min-width:1100px){
+ .prel{max-width:1180px;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:40px;align-items:start}
+ .pside{position:sticky;top:16px;margin-top:0;display:flex;flex-direction:column;gap:12px}
+ .pside .pbtn{display:block}
+ .pside .tot .row:last-child{flex-direction:column;align-items:flex-start;gap:4px}
+ .pside .tot .big{font-size:38px}
+ .prel~.foot{display:none}
+}
 h2{font-size:clamp(26px,4vw,36px);line-height:1.05;margin:10px 0 12px;font-weight:800;letter-spacing:-.02em}
 h3{font-size:15px;margin:24px 0 4px;color:var(--mut);font-weight:700}
 .mut{color:var(--mut)}
@@ -121,6 +138,8 @@ details.dat summary{font-weight:800;padding:10px 0;cursor:pointer;min-height:44p
 .toast.on{opacity:1}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 #docs{padding:4px 16px 32px;background:var(--soft);flex:1}
+#docs.full{overflow-x:auto;flex:none;width:100%}
+#docs.full .pgw{margin-left:0}
 .pgw{margin:16px auto 0;overflow:hidden;box-shadow:0 2px 16px rgba(0,0,0,.18);border-radius:3px}
 .pg{width:794px;min-height:1123px;padding:52px 58px 40px;background:#fff;color:#15191d;font:13px/1.45 Manrope,Arial,sans-serif;transform-origin:0 0;display:flex;flex-direction:column;border-top:8px solid #ffd84a}
 .pg .dh{display:flex;justify-content:space-between;gap:20px;padding-bottom:14px;border-bottom:1px solid #e4e6e9}
@@ -156,3 +175,29 @@ details.dat summary{font-weight:800;padding:10px 0;cursor:pointer;min-height:44p
 /* pantallas bajas (teléfono acostado, navegador con zoom): menos alto en encabezado y pestañas */
 @media(max-height:760px){.top{padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:6px}.brand b{font-size:19px}.top .ib{width:40px;height:40px}.tabs{padding:4px 10px}.tabs button{min-height:38px;padding:6px 12px}.tool{flex-direction:row;gap:6px;min-height:44px;padding:4px 10px}.tool svg{width:22px;height:22px}}
 @media(max-height:520px){.brand span{display:none}}
+
+/* pantallas anchas y teléfono acostado: logo, pestañas y botones en una sola fila */
+@media(min-width:1000px),(max-height:500px) and (orientation:landscape){
+ body{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto auto auto;grid-template-rows:auto minmax(0,1fr);column-gap:8px}
+ .top{display:contents}
+ .top>*{grid-row:1;align-self:center}
+ .top>[data-act=menu]{grid-column:1;margin:calc(8px + env(safe-area-inset-top)) 0 8px max(12px,env(safe-area-inset-left))}
+ .brand{grid-column:2;max-width:240px;margin-right:8px}
+ .tabs{grid-column:3;grid-row:1;border:0;padding:4px 0;align-self:center}
+ #undo{grid-column:4}#redo{grid-column:5}
+ .top>.chk{grid-column:6;margin-right:max(12px,env(safe-area-inset-right))}
+ main{grid-column:1/-1;grid-row:2;border-top:1px solid var(--line);min-height:0}
+}
+/* teléfono acostado: herramientas del plano en una columna a la izquierda */
+@media(max-height:500px) and (orientation:landscape){
+ .brand{max-width:150px}
+ .tabs button{padding:6px 10px}
+ main.v-plan{flex-direction:row}
+ main.v-plan .tools{order:-1;flex-direction:column;overflow-x:hidden;overflow-y:auto;padding:6px 6px 6px max(6px,env(safe-area-inset-left));border-right:1px solid var(--line)}
+ main.v-plan .tool{flex-direction:column;gap:1px;min-height:0;min-width:66px;padding:5px 4px;font-size:11px}
+ main.v-plan .tool svg{width:20px;height:20px}
+ main.v-plan .tools select{width:66px;min-height:36px;padding:4px;font-size:13px}
+ main.v-plan .sep{width:auto;height:1px;margin:2px 4px}
+ .pwrap .pz{border-block:0}
+}
+@media(min-width:1000px) and (max-width:1199px){.tabs{gap:2px}.tabs button{padding:8px 11px}}
