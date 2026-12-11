@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cablea</title>
+<meta name="description" content="Diseña instalaciones eléctricas y redes de datos: plano, tablero, rack, cubicación y presupuesto en PDF.">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101418" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cablea">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+ <button class="ib" data-act="menu" aria-label="Proyectos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+ <div class="brand"><b>Cablea</b><span id="pname">Cargando…</span></div>
+ <button class="ib" id="undo" data-act="undo" aria-label="Deshacer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h11a5 5 0 0 1 0 10h-4M4 9l4-4M4 9l4 4"/></svg></button>
+ <button class="ib" id="redo" data-act="redo" aria-label="Rehacer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 9H9a5 5 0 0 0 0 10h4M20 9l-4-4M20 9l-4 4"/></svg></button>
+ <button class="ib chk" data-act="checks" aria-label="Revisión técnica"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span id="chkn"></span></button>
+</header>
+<nav class="tabs scroll" id="tabs">
+ <button data-act="go" data-v="plan">Plano</button>
+ <button data-act="go" data-v="tab">Tableros</button>
+ <button data-act="go" data-v="rack">Racks</button>
+ <button data-act="go" data-v="mat">Cubicación</button>
+ <button data-act="go" data-v="pre">Presupuesto</button>
+ <button data-act="go" data-v="doc">Documento</button>
+</nav>
+<main id="view"></main>
+<div id="sheet" class="sheet" hidden></div>
+<div id="toast" class="toast" role="status"></div>
+<input type="file" id="imp" accept=".json,application/json" hidden>
+<script src="app.js"></script>
+</body>
+</html>
