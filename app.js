@@ -1,6 +1,9 @@
 'use strict';
 {
-const W=1000,H=700,CELL=25,MW=34;
+const CELL=25,MW=34;
+// El plano mide al menos 20 × 14 m y crece para dejar siempre 20 m libres a la derecha y abajo del último punto.
+let W=1000,H=700;
+function fitSize(){const xs=P.nodes.map(n=>n.x),ys=P.nodes.map(n=>n.y);W=Math.max(1000,Math.ceil((Math.max(0,...xs)+400)/100)*100);H=Math.max(700,Math.ceil((Math.max(0,...ys)+400)/100)*100)}
 const H2C='https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
 const JSPDF='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
 const XLSXJS='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
@@ -132,7 +135,7 @@ function glyph(t){switch(t){
  case'ap':return`<circle r="13" fill="#e6f7f9" stroke="${DC}" stroke-width="2"/><circle cy="5" r="2.2" fill="${DC}"/><path d="M-5 1a7 7 0 0 1 10 0M-8.5 -2.5a12 12 0 0 1 17 0" fill="none" stroke="${DC}" stroke-width="2" stroke-linecap="round"/>`;
  case'cam':return`<circle r="13" fill="#e6f7f9" stroke="${DC}" stroke-width="2"/><rect x="-8" y="-5" width="11" height="10" rx="2" fill="${DC}"/><path d="M3 -2l6 -3v10l-6 -3z" fill="${DC}"/>`;
 }return''}
-function gridDefs(k){return`<defs><pattern id="g1${k}" width="25" height="25" patternUnits="userSpaceOnUse"><path d="M25 0H0V25" fill="none" stroke="#e6e9e4" stroke-width="1"/></pattern><pattern id="g2${k}" width="100" height="100" patternUnits="userSpaceOnUse"><rect width="100" height="100" fill="url(#g1${k})"/><path d="M100 0H0V100" fill="none" stroke="#d5dad3" stroke-width="1.2"/></pattern></defs><rect width="${W}" height="${H}" fill="#f7f8f6"/><rect width="${W}" height="${H}" fill="url(#g2${k})"/>`}
+function gridDefs(k){return`<defs><pattern id="g1${k}" width="25" height="25" patternUnits="userSpaceOnUse"><path d="M25 0H0V25" fill="none" stroke="#e6e9e4" stroke-width="1"/></pattern><pattern id="g2${k}" width="100" height="100" patternUnits="userSpaceOnUse"><rect width="100" height="100" fill="url(#g1${k})"/><path d="M100 0H0V100" fill="none" stroke="#d5dad3" stroke-width="1.2"/></pattern></defs><rect class="gbg" width="${W}" height="${H}" fill="#f7f8f6"/><rect class="gbg" width="${W}" height="${H}" fill="url(#g2${k})"/>`}
 function planSVG(o={}){let s='';
  for(const r of P.runs){const pts=route(r);if(!pts||pts.length<2)continue;const S=o.sel==r.id,d=pl(pts);
   s+=`<g data-r="${r.id}" class="run"><polyline points="${d}" fill="none" stroke="transparent" stroke-width="24"/>`;
@@ -144,7 +147,7 @@ function planSVG(o={}){let s='';
   s+=`<g data-n="${n.id}" class="nd" transform="translate(${n.x},${n.y})"><circle r="22" fill="${S?'#ffd84a':'transparent'}" opacity="${S?.6:1}"/>${glyph(n.t)}<text y="32" text-anchor="middle" font-size="12.5" font-weight="700" fill="#3a434c" paint-order="stroke" stroke="#f7f8f6" stroke-width="3.5">${esc(n.l||NT[n.t].s)}</text></g>`}
  return s}
 function ruler(){return`<g transform="translate(24,${H-22})"><path d="M0 0h100M0 -5v10M100 -5v10" stroke="#5b6570" stroke-width="1.6"/><text x="50" y="-8" text-anchor="middle" font-size="11" fill="#5b6570">${nf(4*P.esc,1)} m</text></g>`}
-function planDoc(){if(!P.nodes.length)return'<p style="padding:20px">Sin puntos dibujados.</p>';
+function planDoc(){if(!P.nodes.length)return'<p style="padding:20px">Sin puntos dibujados.</p>';fitSize();
  const xs=P.nodes.map(n=>n.x),ys=P.nodes.map(n=>n.y);const x0=Math.max(0,Math.min(...xs)-60),y0=Math.max(0,Math.min(...ys)-50),x1=Math.min(W,Math.max(...xs)+60),y1=Math.min(H,Math.max(...ys)+60);
  return`<svg viewBox="${x0} ${y0} ${x1-x0} ${y1-y0}" width="100%" style="display:block;max-height:540px" font-family="Manrope,Arial,sans-serif">${gridDefs('d')}${planSVG({})}</svg>`}
 
@@ -258,14 +261,15 @@ function render(){hdr();V.className='';({plan:vPlan,tab:vTab,rack:vRack,mat:vMat
 const ICO={sel:`<path d="M-8 -13L9 2L1.5 3L6 11.5L2 13.5L-2.5 5L-8 10Z" fill="currentColor"/>`,cab:`<path d="M-12 11V-7H11" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round"/><circle cx="-12" cy="11" r="3.5" fill="currentColor"/><circle cx="11" cy="-7" r="3.5" fill="currentColor"/>`};
 function vPlan(){const old=$('#pz'),sx=old?.scrollLeft||0,sy=old?.scrollTop||0;V.className='v-plan';
  const tl=[['sel','Mover'],['cab','Cable'],...Object.keys(NT).map(k=>[k,NT[k].s])];
- V.innerHTML=`<div class="pwrap"><div class="pz" id="pz"><svg id="psvg" viewBox="0 0 ${W} ${H}" font-family="Manrope,Arial,sans-serif">${gridDefs('p')}${ruler()}<g id="pg"></g></svg></div>
+ fitSize();V.innerHTML=`<div class="pwrap"><div class="pz" id="pz"><svg id="psvg" viewBox="0 0 ${W} ${H}" font-family="Manrope,Arial,sans-serif">${gridDefs('p')}<g id="rul">${ruler()}</g><g id="pg"></g></svg></div>
  <div class="pfl"><span class="pill2 cnt">${P.sample?'Ejemplo con precios de muestra · ':''}${P.nodes.length} puntos · ${P.runs.length} cables</span><span class="zb"><button class="fb" data-act="pset" aria-label="Escala y largos">${nf(P.esc,2)} m</button><button class="fb" data-act="zfit" id="zpct" aria-label="Ver todo el plano">100%</button><button class="fb ic" data-act="zout" aria-label="Alejar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 12h12"/></svg></button><button class="fb ic" data-act="zin" aria-label="Acercar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 12h12M12 6v12"/></svg></button></span></div>
  <div class="selbox" id="selbox"></div></div>
  <div class="tools scroll" role="toolbar" aria-label="Herramientas">${tl.map(([k,n],i)=>`${i==2?'<span class="sep"></span>':''}<button class="tool" data-act="tool" data-t="${k}" aria-pressed="${tool==k}"><svg viewBox="-18 -18 36 36">${ICO[k]||glyph(k)}</svg>${esc(n)}</button>${k=='cab'?`<select id="sec" aria-label="Sección de cables nuevos"><option value="0">Auto</option>${[1.5,2.5,4,6].map(s=>`<option value="${s}" ${secPick==s?'selected':''}>${secTxt(s)} mm²</option>`).join('')}</select>`:''}`).join('')}</div>`;
- const pz=$('#pz'),svg=$('#psvg');if(zoom==null)zoom=pz.clientWidth<700?1:Math.max(.62,Math.min(1.3,(pz.clientWidth-2)/W));applyZoom();pz.scrollLeft=sx;pz.scrollTop=sy;
+ const pz=$('#pz'),svg=$('#psvg');if(zoom==null)zoom=pz.clientWidth<700?1:Math.max(.62,Math.min(1.3,(pz.clientWidth-2)/1000));applyZoom();pz.scrollLeft=sx;pz.scrollTop=sy;
  pz.addEventListener('touchstart',tstart,{passive:true});pz.addEventListener('touchmove',tmove,{passive:false});pz.addEventListener('touchend',tend);pz.addEventListener('touchcancel',tend);pz.addEventListener('wheel',wheel,{passive:false});
  drawPlan();selBox();
  svg.addEventListener('pointerdown',pdown);svg.addEventListener('pointermove',pmove);svg.addEventListener('pointerup',pup);svg.addEventListener('pointercancel',pup);svg.addEventListener('click',pclick)}
+function grow(){const ow=W,oh=H;fitSize();if(ow==W&&oh==H)return;const s=$('#psvg');if(!s)return;s.setAttribute('viewBox',`0 0 ${W} ${H}`);for(const r of s.querySelectorAll('.gbg')){r.setAttribute('width',W);r.setAttribute('height',H)}$('#rul').innerHTML=ruler();applyZoom()}
 function applyZoom(){const s=$('#psvg');if(s){s.style.width=W*zoom+'px';s.style.height=H*zoom+'px'}const z=$('#zpct');if(z)z.textContent=Math.round(zoom*100)+'%'}
 function zoomAt(nz,cx,cy){const pz=$('#pz');if(!pz)return;nz=Math.max(.35,Math.min(2.5,nz));const r=pz.getBoundingClientRect(),px=cx-r.left,py=cy-r.top,wx=(pz.scrollLeft+px)/zoom,wy=(pz.scrollTop+py)/zoom;zoom=nz;applyZoom();pz.scrollLeft=wx*zoom-px;pz.scrollTop=wy*zoom-py}
 function zoomMid(f){const r=$('#pz').getBoundingClientRect();zoomAt(f,r.left+r.width/2,r.top+r.height/2)}
@@ -286,7 +290,7 @@ function svgPt(e){const s=$('#psvg'),p=s.createSVGPoint();p.x=e.clientX;p.y=e.cl
 const snap=v=>Math.round(v/CELL)*CELL,clampX=v=>Math.max(CELL,Math.min(W-CELL,v)),clampY=v=>Math.max(CELL,Math.min(H-CELL,v));
 function pdown(e){if(tool!='sel')return;const g=e.target.closest('[data-n]');if(!g)return;const n=node(g.dataset.n),pt=svgPt(e);
  drag={id:n.id,sx:pt.x,sy:pt.y,ox:n.x,oy:n.y,moved:false,snap:JSON.stringify(P)};try{e.currentTarget.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault()}
-function pmove(e){if(!drag)return;const pt=svgPt(e),n=node(drag.id),x=clampX(snap(drag.ox+pt.x-drag.sx)),y=clampY(snap(drag.oy+pt.y-drag.sy));if(x!=n.x||y!=n.y){n.x=x;n.y=y;drag.moved=true;sel=n.id;drawPlan()}}
+function pmove(e){if(!drag)return;const pt=svgPt(e),n=node(drag.id),x=clampX(snap(drag.ox+pt.x-drag.sx)),y=clampY(snap(drag.oy+pt.y-drag.sy));if(x!=n.x||y!=n.y){n.x=x;n.y=y;drag.moved=true;sel=n.id;grow();drawPlan()}}
 function pup(){if(!drag)return;if(drag.moved){hist.push(drag.snap);fut=[];touch();dragEnd=Date.now();selBox();hdr()}drag=null}
 function pclick(e){if(Date.now()-dragEnd<350)return;const g=e.target.closest('[data-n]'),rg=e.target.closest('[data-r]');
  if(tool=='sel'){sel=g?g.dataset.n:rg?rg.dataset.r:null;drawPlan();selBox();return}
@@ -390,7 +394,7 @@ async function makeXlsx(){await lib(XLSXJS);const t=totals(),d=P.doc;const rows=
  return new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
 function clean(c){const ok=s=>typeof s=='string'&&/^[\w-]{1,40}$/.test(s),A=a=>Array.isArray(a)?a:[],S=s=>String(s??''),N=(v,d)=>Number.isFinite(+v)?+v:d;
  if(!c||!ok(c.id))return null;
- const nodes=A(c.nodes).filter(n=>n&&ok(n.id)&&NT[n.t]).map(n=>({id:n.id,t:n.t,x:clampX(snap(N(n.x,CELL))),y:clampY(snap(N(n.y,CELL))),l:S(n.l)})),ids=new Set(nodes.map(n=>n.id));
+ const nodes=A(c.nodes).filter(n=>n&&ok(n.id)&&NT[n.t]).map(n=>({id:n.id,t:n.t,x:Math.min(20000,Math.max(CELL,snap(N(n.x,CELL)))),y:Math.min(20000,Math.max(CELL,snap(N(n.y,CELL)))),l:S(n.l)})),ids=new Set(nodes.map(n=>n.id));
  const lines=(a,f)=>A(a).filter(x=>x&&ok(x.id)).map(f);
  return{id:c.id,name:S(c.name)||'Proyecto',up:N(c.up,Date.now()),esc:N(c.esc,.5)>0?N(c.esc,.5):.5,baj:Math.max(0,N(c.baj,1.2)),res:Math.max(0,N(c.res,10)),nodes,
   runs:A(c.runs).filter(r=>r&&ok(r.id)&&ids.has(r.a)&&ids.has(r.b)&&['e','utp','fo'].includes(r.k)).map(r=>({id:r.id,a:r.a,b:r.b,k:r.k,s:[1.5,2.5,4,6].includes(+r.s)?+r.s:r.k=='e'?2.5:0,o:r.o=='v'?'v':'h'})),
@@ -414,7 +418,7 @@ const ACT={
  undo:()=>{if(!hist.length)return;fut.push(JSON.stringify(P));P=JSON.parse(hist.pop());touch();render()},
  redo:()=>{if(!fut.length)return;hist.push(JSON.stringify(P));P=JSON.parse(fut.pop());touch();render()},
  tool:b=>{tool=b.dataset.t;pend=null;if(tool!='sel')sel=null;render()},
- zin:()=>zoomMid(zoom*1.25),zout:()=>zoomMid(zoom/1.25),zfit:()=>{const pz=$('#pz');zoom=Math.max(.35,Math.min(1.3,(pz.clientWidth-2)/W));applyZoom();pz.scrollLeft=0;pz.scrollTop=0},
+ zin:()=>zoomMid(zoom*1.25),zout:()=>zoomMid(zoom/1.25),zfit:()=>{const pz=$('#pz'),xs=P.nodes.map(n=>n.x),ys=P.nodes.map(n=>n.y),cw=Math.max(400,Math.max(0,...xs)+80),ch=Math.max(300,Math.max(0,...ys)+80);zoom=Math.max(.35,Math.min(1.3,(pz.clientWidth-2)/cw,(pz.clientHeight-2)/ch));applyZoom();pz.scrollLeft=0;pz.scrollTop=0},
  pset:()=>sheet('Escala y largos',`<div class="grid2"><label class="f">Metros por cuadro<input id="ps_esc" type="number" step="0.05" min="0.05" value="${P.esc}"></label><label class="f">Bajada por extremo (m)<input id="ps_baj" type="number" step="0.1" min="0" value="${P.baj}"></label><label class="f">Reserva (%)<input id="ps_res" type="number" step="1" min="0" value="${P.res}"></label></div><p class="mut sm">Cada cable mide su recorrido en el plano más una bajada en cada extremo (del cielo a la caja) y la reserva.</p>`),
  delsel:()=>{const id=sel;sel=null;change(()=>{if(P.nodes.some(n=>n.id==id)){P.nodes=P.nodes.filter(n=>n.id!=id);P.runs=P.runs.filter(r=>r.a!=id&&r.b!=id)}else P.runs=P.runs.filter(r=>r.id!=id)})},
  flip:()=>{const r=P.runs.find(x=>x.id==sel);if(r)change(()=>{r.o=r.o=='v'?'h':'v'})},
