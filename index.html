@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cablea</title>
-<meta name="description" content="Diseña instalaciones eléctricas y redes de datos: plano, tablero, rack, cubicación y presupuesto en PDF.">
+<meta name="description" content="Diseña instalaciones eléctricas y redes de datos: plano, tablero, rack, cubicación, diagnóstico de fallas y presupuesto en PDF.">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#101418" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=9">
+<link rel="stylesheet" href="app.css?v=10">
 </head>
 <body>
 <header class="top">
@@ -30,6 +30,7 @@
  <button data-act="go" data-v="tab">Tableros</button>
  <button data-act="go" data-v="rack">Racks</button>
  <button data-act="go" data-v="mat">Cubicación</button>
+ <button data-act="go" data-v="diag">Diagnóstico</button>
  <button data-act="go" data-v="pre">Presupuesto</button>
  <button data-act="go" data-v="doc">Documento</button>
 </nav>
@@ -37,6 +38,7 @@
 <div id="sheet" class="sheet" hidden></div>
 <div id="toast" class="toast" role="status"></div>
 <input type="file" id="imp" accept=".json,application/json" hidden>
-<script src="app.js?v=9"></script>
+<script src="catalog.js?v=10"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>

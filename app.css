@@ -218,3 +218,33 @@ details.dat summary{font-weight:800;padding:10px 0;cursor:pointer;min-height:44p
  .prow .q{margin-top:0;flex-wrap:nowrap}
  .prow .sub{min-width:96px;text-align:right}
 }
+
+/* v10: catálogo ampliado y diagnóstico */
+.tool{position:relative}
+.more-ic{position:absolute;right:3px;bottom:1px;font-style:normal;font-size:9px;opacity:.55}
+.inl{display:inline-flex;align-items:center;gap:6px;font-size:14px}
+.inl input{width:82px}
+.selbox select{max-width:100%;min-height:36px;font-size:14px}
+.pal.tp{grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr))}
+.pal.tp svg{width:40px;height:40px;flex:none}
+.pal small{display:block;color:var(--mut);font-weight:600;font-size:12px;margin-top:2px}
+.pal button[aria-pressed="true"]{border-color:var(--acc,#0e9fb3);box-shadow:0 0 0 2px var(--acc,#0e9fb3) inset}
+.famf{display:flex;gap:14px;align-items:flex-start;margin-top:10px;flex-wrap:wrap}
+.famp{flex:none;background:var(--soft);border-radius:10px;padding:8px}
+.famp svg{height:112px;width:auto;display:block}
+.famf .psel{flex:1;min-width:200px}
+.selm .psel{flex-basis:100%;gap:8px}
+details.rkc{border-top:1px solid var(--line)}
+details.rkc summary{font-weight:800;padding:10px 0;cursor:pointer;min-height:44px;display:flex;align-items:center}
+details.rkc .pal{margin-bottom:12px}
+.kp2{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}
+.kp2 div{border:1px solid var(--line);border-top-width:4px;border-radius:10px;padding:10px 12px;font-size:13px;color:var(--mut);font-weight:700}
+.kp2 b{display:block;font-size:26px;line-height:1.1}
+.dgi{border:1px solid var(--line);border-left:5px solid;border-radius:10px;padding:12px 14px;margin-top:10px;background:var(--bg)}
+.dgh{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.dgi p{margin:8px 0 0;line-height:1.45}
+.dgx{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.dgx .mut{flex:1 1 200px}
+@media(max-width:520px){.kp2{grid-template-columns:repeat(2,1fr)}}
+.pg td small{display:block;color:#5b6570;margin-top:2px}
+@media(max-width:599px){.selbox{gap:6px 8px;padding:8px 10px}.selbox select{flex:1 1 calc(50% - 8px);min-width:0;font-size:13px;min-height:34px}.selbox .chip{min-height:36px;padding:6px 10px;font-size:13px}.selbox .inl input{width:70px}}
