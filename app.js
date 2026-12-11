@@ -76,7 +76,7 @@ function sample(){
 /* ---------- state ---------- */
 const LK='cablea.v1';
 let projects=[],P=null,view='plan',hist=[],fut=[],stTxt='',fsnap=null;
-let tool='sel',secPick=0,sel=null,pend=null,drag=null,dragEnd=0,zoom=null,gp={},fam='mcb',fp=null,dgId=null,dgDirty=false;
+let tv='front',tool='sel',secPick=0,sel=null,pend=null,drag=null,dragEnd=0,zoom=null,gp={},fam='mcb',fp=null,dgId=null,dgDirty=false;
 let pi=0,ri=0,msel=null,ki=0,isel=null;
 let tmr=null;
 function loadLocal(){try{const j=JSON.parse(localStorage.getItem(LK)||'null');if(j&&Array.isArray(j.p))return j}catch(e){}return null}
@@ -101,6 +101,8 @@ function runLen(r,p=P){const a=nodeIn(p,r.a),b=nodeIn(p,r.b);if(!a||!b)return 0;
 function off(pts,d){const sg=[];for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],L=Math.hypot(b.x-a.x,b.y-a.y)||1;sg.push({a,b,nx:-(b.y-a.y)/L,ny:(b.x-a.x)/L})}
  const o=[];sg.forEach((s,i)=>{if(!i)o.push({x:s.a.x+s.nx*d,y:s.a.y+s.ny*d});const t=sg[i+1];if(t)o.push({x:s.b.x+(s.nx+t.nx)*d,y:s.b.y+(s.ny+t.ny)*d});else o.push({x:s.b.x+s.nx*d,y:s.b.y+s.ny*d})});return o}
 const pl=pts=>pts.map(q=>q.x+','+q.y).join(' ');
+function ptAt(pts,f){let tot=0;for(let i=1;i<pts.length;i++)tot+=Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y);let h=tot*f;
+ for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],L=Math.hypot(b.x-a.x,b.y-a.y);if(h<=L&&L>0)return{x:a.x+(b.x-a.x)*h/L,y:a.y+(b.y-a.y)*h/L,ux:(b.x-a.x)/L,uy:(b.y-a.y)/L};h-=L}return null}
 function midpt(pts){let tot=0;for(let i=1;i<pts.length;i++)tot+=Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y);let h=tot/2;
  for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],L=Math.hypot(b.x-a.x,b.y-a.y);if(h<=L){const t=L?h/L:0;return{x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t}}h-=L}return pts[0]}
 const DCSET=['pv','cdc','mppt','bat'];
@@ -122,32 +124,62 @@ function runDefaults(a,b,k){if(k!='e')return{k,s:0,c:CABDEF[k]};const ts=[a.t,b.
 
 /* ---------- drawing ---------- */
 const EC='#101418',DC='#0b7f8f';
+const SK='#1c2024',GR='#15803d';
+const sock=l=>`<path d="M-11 6A11 11 0 0 1 11 6Z" fill="#fff" stroke="${SK}" stroke-width="1.8"/><path d="M-9 -5.4H9" stroke="${SK}" stroke-width="1.8"/><path d="M0 6V13" stroke="${SK}" stroke-width="1.8"/>${l?`<text x="0" y="3.8" text-anchor="middle" font-size="${l.length>2?6:7.5}" font-weight="800" fill="${SK}">${l}</text>`:''}`;
+const lamp=(r=10)=>`<circle r="${r}" fill="#fff" stroke="${SK}" stroke-width="1.8"/><path d="M${-r*.7} ${-r*.7}L${r*.7} ${r*.7}M${r*.7} ${-r*.7}L${-r*.7} ${r*.7}" stroke="${SK}" stroke-width="1.6"/>`;
+const swi=(n,two)=>`<path d="M2.5 -2.5L10 -10${n>1?'M5 -5L12 -12':''}" stroke="${SK}" stroke-width="1.8"/><path d="M10 -10l3 3${n>1?'M12 -12l3 3':''}" stroke="${SK}" stroke-width="1.8"/>${two?`<path d="M-2.5 2.5L-10 10l-3 -3" fill="none" stroke="${SK}" stroke-width="1.8"/>`:''}<circle r="3.6" fill="#fff" stroke="${SK}" stroke-width="1.8"/>`;
+const box=(t,c=SK,w=26,fi='#fff')=>`<rect x="${-w/2}" y="-10" width="${w}" height="20" rx="1.5" fill="${fi}" stroke="${c}" stroke-width="1.8"/><text y="3.6" text-anchor="middle" font-size="${t.length>3?7:t.length>2?8.5:10}" font-weight="800" fill="${c}">${t}</text>`;
 function glyph(t){switch(t){
- case'tab':return`<rect x="-17" y="-13" width="34" height="26" rx="3" fill="#eceee9" stroke="${EC}" stroke-width="2"/><text y="4.5" text-anchor="middle" font-size="12" font-weight="800" fill="${EC}">TE</text>`;
+ case'tab':return`<rect x="-16" y="-10" width="32" height="20" fill="#fff" stroke="${SK}" stroke-width="2"/><path d="M-16 10L16 -10V10Z" fill="${SK}"/>`;
+ case'tsec':return`<rect x="-14" y="-9" width="28" height="18" fill="#fff" stroke="${SK}" stroke-width="2"/><path d="M-14 9L14 -9V9Z" fill="#8a9096"/>`;
+ case'med':return box('kWh');
+ case'med3':return box('kWh')+`<text x="11" y="-12" font-size="8" font-weight="800" fill="${SK}">3~</text>`;
+ case'medb':return`<rect x="-14" y="-10" width="28" height="20" rx="1.5" fill="#fff" stroke="${GR}" stroke-width="1.8"/><text y="1" text-anchor="middle" font-size="7.5" font-weight="800" fill="${GR}">kWh</text><path d="M-7 5.5h14M-7 5.5l3 -2.5M7 5.5l-3 2.5" fill="none" stroke="${GR}" stroke-width="1.3"/>`;
+ case'caja':return`<circle r="7" fill="#fff" stroke="${SK}" stroke-width="1.8"/><circle r="2.6" fill="${SK}"/>`;
+ case'pat':return`<path d="M0 -12V2M-11 2H11M-7 7H7M-3 12H3" stroke="${SK}" stroke-width="2"/>`;
+ case'gen':return`<circle r="12" fill="#fff" stroke="${SK}" stroke-width="1.8"/><text y="2" text-anchor="middle" font-size="11" font-weight="800" fill="${SK}">G</text><text y="10" text-anchor="middle" font-size="8" font-weight="800" fill="${SK}">~</text>`;
+ case'enc1':return sock('');case'enc':return sock('2');case'enc3':return sock('3');case'encu':return sock('USB');case'enc16':return sock('16');
+ case'encx':return sock('IP')+`<path d="M-13 -9h26" stroke="${SK}" stroke-width="1"/>`;case'enc32':return sock('32');case'enc3f':return sock('3~');
+ case'luz':return lamp();
+ case'luzd':return lamp(7)+`<circle r="10.5" fill="none" stroke="${SK}" stroke-width="1" stroke-dasharray="2 2"/>`;
+ case'luzp':return`<rect x="-11" y="-11" width="22" height="22" fill="#fff" stroke="${SK}" stroke-width="1.8"/><path d="M-11 -11L11 11M11 -11L-11 11" stroke="${SK}" stroke-width="1.4"/>`;
+ case'luzt':return`<path d="M-15 0H15" stroke="${SK}" stroke-width="3.2"/><path d="M-15 -6V6M15 -6V6" stroke="${SK}" stroke-width="2"/>`;
+ case'apl':return lamp(9)+`<path d="M-12 12H12" stroke="${SK}" stroke-width="2.4"/><path d="M0 9V12" stroke="${SK}" stroke-width="1.8"/>`;
+ case'luzx':return lamp(9)+`<path d="M8 -8l7 -7M15 -15h-5M15 -15v5" fill="none" stroke="${SK}" stroke-width="1.6"/>`;
+ case'cint':return`<path d="M-15 0H15" stroke="${SK}" stroke-width="3" stroke-dasharray="3 2.5"/><circle cx="-15" r="2.5" fill="${SK}"/>`;
+ case'emer':return`<rect x="-13" y="-9" width="26" height="18" fill="#fff" stroke="${SK}" stroke-width="1.8"/><path d="M-7 -5L7 5M7 -5L-7 5" stroke="${SK}" stroke-width="1.4"/><circle r="2.6" fill="${SK}"/>`;
+ case'int':return swi(1);case'int2':return swi(2);case'int3':return swi(1,1);
+ case'dim':return swi(1)+`<path d="M-11 8L4 -7M4 -7h-4M4 -7v4" fill="none" stroke="${SK}" stroke-width="1.2"/>`;
+ case'sen':return`<circle r="8" fill="#fff" stroke="${SK}" stroke-width="1.8"/><path d="M-4 -12a8 6 0 0 1 8 0M-7 -15a12 8 0 0 1 14 0" fill="none" stroke="${SK}" stroke-width="1.4"/><text y="3" text-anchor="middle" font-size="6.5" font-weight="800" fill="${SK}">PIR</text>`;
+ case'tim':return`<path d="M-10 5A10 10 0 0 1 10 5Z" fill="#fff" stroke="${SK}" stroke-width="1.8"/><path d="M-12 5H12M0 5V12" stroke="${SK}" stroke-width="1.8"/>`;
+ case'mot':return`<circle r="12" fill="#fff" stroke="${SK}" stroke-width="1.8"/><text y="2" text-anchor="middle" font-size="11" font-weight="800" fill="${SK}">M</text><text y="10" text-anchor="middle" font-size="7" font-weight="800" fill="${SK}">3~</text>`;
+ case'pv':return`<rect x="-14" y="-10" width="28" height="20" fill="#eef8f1" stroke="${GR}" stroke-width="1.8"/><path d="M-14 -3.3H14M-14 3.3H14M-7 -10V10M0 -10V10M7 -10V10" stroke="${GR}" stroke-width=".9"/><path d="M-14 10L14 -10" stroke="${GR}" stroke-width="1.4"/>`;
+ case'inv':return`<rect x="-12" y="-12" width="24" height="24" fill="#fff" stroke="${GR}" stroke-width="1.8"/><path d="M-12 12L12 -12" stroke="${GR}" stroke-width="1.4"/><path d="M-9 -6h7M-9 -3.5h7" stroke="${GR}" stroke-width="1.3"/><path d="M2 5q2 -3 4 0t4 0" fill="none" stroke="${GR}" stroke-width="1.3"/>`;
+ case'mppt':return`<rect x="-12" y="-12" width="24" height="24" fill="#fff" stroke="${GR}" stroke-width="1.8"/><path d="M-12 12L12 -12" stroke="${GR}" stroke-width="1.4"/><path d="M-9 -6h7M-9 -3.5h7M2 4h7M2 6.5h7" stroke="${GR}" stroke-width="1.3"/>`;
+ case'bat':return`<path d="M-4 -11V11M4 -6V6M-14 0H-4M4 0H14" stroke="${GR}" stroke-width="2.2"/><text x="-9" y="-6" font-size="8" font-weight="800" fill="${GR}">+</text>`;
+ case'eol':return`<path d="M0 -2V13M-6 13H6" stroke="${GR}" stroke-width="2"/><path d="M0 -2L-1 -14 1 -14ZM0 -2L11 4 10 6ZM0 -2L-11 4 -10 6Z" fill="${GR}" stroke="${GR}" stroke-width="1.2" stroke-linejoin="round"/><circle cy="-2" r="2.2" fill="#fff" stroke="${GR}" stroke-width="1.4"/>`;
+ case'cdc':return box('= CB',GR,28,'#eef8f1');
  case'rack':return`<rect x="-14" y="-16" width="28" height="32" rx="3" fill="#22272d" stroke="${DC}" stroke-width="2"/><path d="M-8 -9h16M-8 -3h16M-8 3h16M-8 9h16" stroke="#5fd3e0" stroke-width="2"/>`;
- case'med':return`<rect x="-15" y="-15" width="30" height="30" rx="4" fill="#fff" stroke="${EC}" stroke-width="2"/><circle r="9" fill="none" stroke="${EC}" stroke-width="1.5"/><text y="3" text-anchor="middle" font-size="7.5" font-weight="800" fill="${EC}">kWh</text>`;
  case'fib':return`<circle r="14" fill="#fff4dc" stroke="#e08a00" stroke-width="2"/><text y="4.5" text-anchor="middle" font-size="11" font-weight="800" fill="#9a5c00">FO</text>`;
- case'enc':return`<circle r="13" fill="#fff" stroke="${EC}" stroke-width="2"/><path d="M-4.5 -5v10M4.5 -5v10" stroke="${EC}" stroke-width="2.4" stroke-linecap="round"/>`;
- case'luz':return`<circle r="13" fill="#fffbe6" stroke="${EC}" stroke-width="2"/><path d="M-9 -9L9 9M9 -9L-9 9" stroke="${EC}" stroke-width="2"/>`;
- case'int':return`<circle r="13" fill="#fff" stroke="${EC}" stroke-width="2"/><circle r="3.5" fill="${EC}"/><path d="M2 -2L8 -8l3 3" fill="none" stroke="${EC}" stroke-width="2"/>`;
  case'rj':return`<circle r="13" fill="#e6f7f9" stroke="${DC}" stroke-width="2"/><path d="M-6 -2h12v7h-12zM-3 -5h6v3h-6z" fill="${DC}"/>`;
  case'ap':return`<circle r="13" fill="#e6f7f9" stroke="${DC}" stroke-width="2"/><circle cy="5" r="2.2" fill="${DC}"/><path d="M-5 1a7 7 0 0 1 10 0M-8.5 -2.5a12 12 0 0 1 17 0" fill="none" stroke="${DC}" stroke-width="2" stroke-linecap="round"/>`;
  case'cam':return`<circle r="13" fill="#e6f7f9" stroke="${DC}" stroke-width="2"/><rect x="-8" y="-5" width="11" height="10" rx="2" fill="${DC}"/><path d="M3 -2l6 -3v10l-6 -3z" fill="${DC}"/>`;
- default:{const N=NT[t];if(!N)return'';const rn=N.z=='r',d=N.g=='d',st=rn?'#15803d':d?DC:EC,fi=rn?'#e7f6ec':d?'#e6f7f9':'#fff',ab=N.ab||'?',fs=ab.length>3?7.5:ab.length>2?9:11;
-  return`<circle r="13" fill="${fi}" stroke="${st}" stroke-width="2"/><text y="${(fs/2.9).toFixed(1)}" text-anchor="middle" font-size="${fs}" font-weight="800" fill="${st}">${esc(ab)}</text>`}
-}return''}
+ default:{const N=NT[t];if(!N)return'';if(N.g=='e')return box(N.ab||'?',N.z=='r'?GR:SK);const ab=N.ab||'?',fs=ab.length>3?7.5:ab.length>2?9:11;
+  return`<circle r="13" fill="#e6f7f9" stroke="${DC}" stroke-width="2"/><text y="${(fs/2.9).toFixed(1)}" text-anchor="middle" font-size="${fs}" font-weight="800" fill="${DC}">${esc(ab)}</text>`}
+}}
 function gridDefs(k){return`<defs><pattern id="g1${k}" width="25" height="25" patternUnits="userSpaceOnUse"><path d="M25 0H0V25" fill="none" stroke="#e6e9e4" stroke-width="1"/></pattern><pattern id="g2${k}" width="100" height="100" patternUnits="userSpaceOnUse"><rect width="100" height="100" fill="url(#g1${k})"/><path d="M100 0H0V100" fill="none" stroke="#d5dad3" stroke-width="1.2"/></pattern></defs><rect class="gbg" width="${W}" height="${H}" fill="#f7f8f6"/><rect class="gbg" width="${W}" height="${H}" fill="url(#g2${k})"/>`}
 const SEVC={3:'#c0262d',2:'#e07a00',1:'#c9a000'},SEVN={3:'Crítico',2:'Alto',1:'Medio'};
-function planSVG(o={}){let s='';const EL=elec(),DG=diagSev();
+function planSVG(o={}){let s='';const EL=elec(),DG=diagSev(),CC=circuits(),feed=r=>!CC.runC[r.id]&&[r.a,r.b].some(id=>{const t=node(id)?.t;return SRC.includes(t)||PNT.includes(t)});
  for(const r of P.runs){const pts=route(r);if(!pts||pts.length<2)continue;const S=o.sel==r.id,d=pl(pts);
   s+=`<g data-r="${r.id}" class="run"><polyline points="${d}" fill="none" stroke="transparent" stroke-width="24"/>`;
-  if(r.k=='e'){const cs=COND[r.sy]||COND.mono,dc=r.sy=='dc',n=cs.length,gp=n>3?2.4:3;
-   s+=`<polyline points="${d}" fill="none" stroke="${S?'#ffd84a':dc?'#f5c2c2':'#f2b880'}" stroke-width="${S?16:13}" stroke-linejoin="round" stroke-linecap="round"/>`+cs.map((c,i)=>`<polyline points="${pl(off(pts,(i-(n-1)/2)*gp))}" fill="none" stroke="${c[3]}" stroke-width="1.6"/>`).join('')}
+  if(r.k=='e'){const dc=r.sy=='dc',fd=feed(r),col=dc?'#b42318':SK,n=condN(r.sy),q=ptAt(pts,.25);
+   s+=`<polyline points="${d}" fill="none" stroke="${S?'#ffd84a':'#f7f8f6'}" stroke-width="${S?12:7}" stroke-linejoin="round" stroke-linecap="round"/><polyline points="${d}" fill="none" stroke="${col}" stroke-width="${fd?3.4:2}" stroke-linejoin="round"${dc?' stroke-dasharray="9 3 2 3"':''}/>`;
+   if(q){const{x,y,ux,uy}=q;for(let i=0;i<n;i++){const o=(i-(n-1)/2)*4.2,cx=x+ux*o,cy=y+uy*o;s+=`<path d="M${(cx-(ux+uy*1.6)*4.5).toFixed(1)} ${(cy-(uy-ux*1.6)*4.5).toFixed(1)}L${(cx+(ux+uy*1.6)*4.5).toFixed(1)} ${(cy+(uy-ux*1.6)*4.5).toFixed(1)}" stroke="${col}" stroke-width="1.4"/>`}}}
   else if(r.k=='utp')s+=`<polyline points="${d}" fill="none" stroke="${S?'#ffd84a':'#bfc8d0'}" stroke-width="${S?13:10}" stroke-linejoin="round" stroke-linecap="round"/><polyline points="${d}" fill="none" stroke="#0e9fb3" stroke-width="2.6"/>`;
   else if(r.k=='cx')s+=`<polyline points="${d}" fill="none" stroke="${S?'#ffd84a':'#dcd6ee'}" stroke-width="${S?13:10}" stroke-linejoin="round" stroke-linecap="round"/><polyline points="${d}" fill="none" stroke="#5b4b8a" stroke-width="3"/>`;
   else s+=`<polyline points="${d}" fill="none" stroke="${S?'#ffd84a':'#f6dcae'}" stroke-width="${S?13:10}" stroke-linejoin="round" stroke-linecap="round"/><polyline points="${d}" fill="none" stroke="#e08a00" stroke-width="2.4" stroke-dasharray="7 4"/>`;
-  const m=midpt(pts),x=EL.run[r.id],sv=Math.max(DG[r.id]||0,x&&x.I>x.iz?3:0),bc=sv?SEVC[sv]:'#c9ced4';
-  s+=`<g transform="translate(${m.x},${m.y})"><rect x="-29" y="-10" width="58" height="20" rx="10" fill="${sv?'#fff4f0':'#fff'}" stroke="${bc}" stroke-width="${sv?2:1}"/><text y="4.2" text-anchor="middle" font-size="11.5" font-weight="700" fill="#101418">${nf(runLen(r),1)} m</text></g></g>`}
+  const m=midpt(pts),x=EL.run[r.id],c=r.k=='e'&&CC.runC[r.id],ce=c&&c.iss.some(i=>i.l=='err'),sv=Math.max(DG[r.id]||0,x&&x.I>x.iz||ce?3:0),bc=sv?SEVC[sv]:'#c9ced4',lb=(c?c.code+' · ':r.k=='e'&&feed(r)?'Alim. · ':'')+nf(runLen(r),1)+' m',hw=Math.max(29,lb.length*3.4+8);
+  s+=`<g transform="translate(${m.x},${m.y})"><rect x="${-hw}" y="-10" width="${hw*2}" height="20" rx="10" fill="${sv?'#fff4f0':'#fff'}" stroke="${bc}" stroke-width="${sv?2:1}"/><text y="4.2" text-anchor="middle" font-size="11.5" font-weight="700" fill="#101418">${lb}</text></g></g>`}
  for(const n of P.nodes){const S=o.sel==n.id||o.pend==n.id,sv=DG[n.id];
   s+=`<g data-n="${n.id}" class="nd" transform="translate(${n.x},${n.y})"><circle r="22" fill="${S?'#ffd84a':'transparent'}" opacity="${S?.6:1}"/>${glyph(n.t)}${sv?`<circle cx="13" cy="-13" r="5.5" fill="${SEVC[sv]}" stroke="#fff" stroke-width="1.5"/>`:''}<text y="32" text-anchor="middle" font-size="12.5" font-weight="700" fill="#3a434c" paint-order="stroke" stroke="#f7f8f6" stroke-width="3.5">${esc(n.l||NT[n.t].s)}</text></g>`}
  return s}
@@ -156,36 +188,51 @@ function planDoc(){if(!P.nodes.length)return'<p style="padding:20px">Sin puntos 
  const xs=P.nodes.map(n=>n.x),ys=P.nodes.map(n=>n.y);const x0=Math.max(0,Math.min(...xs)-60),y0=Math.max(0,Math.min(...ys)-50),x1=Math.min(W,Math.max(...xs)+60),y1=Math.min(H,Math.max(...ys)+60);
  return`<svg viewBox="${x0} ${y0} ${x1-x0} ${y1-y0}" width="100%" style="display:block;max-height:540px" font-family="Manrope,Arial,sans-serif">${gridDefs('d')}${planSVG({})}</svg>`}
 
-function modSVG(m,M,x,y,S){const w=M.w*MW-2,h=112,cx=x+1+w/2;
- let s=`<g data-m="${m.id}" class="mod"><rect x="${x+1}" y="${y}" width="${w}" height="${h}" rx="3" fill="#f7f7f4" stroke="${S?'#e0a800':'#8f969c'}" stroke-width="${S?3.5:1.2}"/>`;
- for(let p=0;p<M.w;p++){const tx=x+p*MW+MW/2;for(const ty of[y+12,y+h-12])s+=`<circle cx="${tx}" cy="${ty}" r="5.5" fill="#dfe2e5" stroke="#7c848b"/><path d="M${tx-3.5} ${ty}h7" stroke="#59616a" stroke-width="1.4"/>`}
- s+=`<text x="${cx}" y="${y+34}" text-anchor="middle" font-size="9.5" font-weight="800" fill="#2b3036">${M.k}</text>`;
- const hw=M.w>1?26:14;
- if(M.v=='mcb'||M.v=='main'||M.v=='rcd'){s+=`<rect x="${cx-hw/2-3}" y="${y+42}" width="${hw+6}" height="40" rx="3" fill="#e9ebed" stroke="#b9bfc5"/><rect x="${cx-hw/2}" y="${y+45}" width="${hw}" height="19" rx="2" fill="${M.v=='mcb'?'#1c1f23':'#1d5fd1'}"/>`;
-  if(M.v=='rcd')s+=`<circle cx="${cx}" cy="${y+73}" r="4.5" fill="#ffd84a" stroke="#9a7b00"/><text x="${cx}" y="${y+92}" text-anchor="middle" font-size="7.5" font-weight="700" fill="#2b3036">${M.ma||30} mA</text>`}
- else if(M.v=='pvp')s+=`<rect x="${cx-25}" y="${y+42}" width="50" height="17" rx="2" fill="#1c1f23"/><text x="${cx}" y="${y+54.5}" text-anchor="middle" font-size="10" font-family="monospace" fill="#ff4d3d">230V</text><rect x="${cx-25}" y="${y+62}" width="50" height="17" rx="2" fill="#1c1f23"/><text x="${cx}" y="${y+74.5}" text-anchor="middle" font-size="10" font-family="monospace" fill="#ff4d3d">12.4A</text>`;
- else if(M.v=='spd')s+=`<rect x="${cx-17}" y="${y+44}" width="34" height="36" rx="3" fill="#dfe3e6" stroke="#9aa1a8"/><rect x="${cx-8}" y="${y+52}" width="16" height="10" fill="#35b85a"/><text x="${cx}" y="${y+75}" text-anchor="middle" font-size="8" font-weight="800" fill="#2b3036">SPD</text>`;
- else if(M.v=='pil')s+=`<circle cx="${cx}" cy="${y+60}" r="9" fill="#ff3b30" stroke="#a51d16" stroke-width="1.5"/><circle cx="${cx-3}" cy="${y+57}" r="2.5" fill="#ffb3ad"/>`;
- else if(M.v=='iso')s+=`<rect x="${cx-hw/2-3}" y="${y+42}" width="${hw+6}" height="40" rx="3" fill="#e9ebed" stroke="#b9bfc5"/><rect x="${cx-hw/2}" y="${y+45}" width="${hw}" height="19" rx="2" fill="#c62828"/>`;
- else if(M.v=='con')s+=`<rect x="${cx-hw/2-2}" y="${y+44}" width="${hw+4}" height="30" rx="3" fill="#dfe3e6" stroke="#9aa1a8"/><rect x="${cx-5}" y="${y+50}" width="10" height="10" fill="#1c1f23"/><text x="${cx}" y="${y+88}" text-anchor="middle" font-size="7" font-weight="700" fill="#2b3036">A1 A2</text>`;
- else if(M.v=='rel')s+=`<circle cx="${cx}" cy="${y+62}" r="${Math.min(16,w/2-3)}" fill="#fff" stroke="#59616a" stroke-width="1.5"/><path d="M${cx} ${y+62}v-9M${cx} ${y+62}h6" stroke="#1c1f23" stroke-width="1.6"/>`;
- else if(M.v=='med'){const lw=Math.min(50,w-6);s+=`<rect x="${cx-lw/2}" y="${y+46}" width="${lw}" height="16" rx="2" fill="#1c2a1c"/><text x="${cx}" y="${y+58}" text-anchor="middle" font-size="${lw<40?7:9}" font-family="monospace" fill="#7dff9a">0000.0</text>`}
- else if(M.v=='gm')s+=`<circle cx="${cx}" cy="${y+62}" r="13" fill="#2b3036"/><path d="M${cx-9} ${y+62}h18" stroke="#ffd84a" stroke-width="3" stroke-linecap="round"/>`;
- else if(M.v=='fus')for(let p=0;p<M.w;p++){const fx=x+p*MW+MW/2;s+=`<rect x="${fx-8}" y="${y+42}" width="16" height="44" rx="3" fill="#d9dde1" stroke="#9aa1a8"/><rect x="${fx-4}" y="${y+50}" width="8" height="26" rx="2" fill="#f2f2ee" stroke="#b9bfc5"/>`}
- else if(M.v=='tom')s+=`<circle cx="${cx}" cy="${y+62}" r="15" fill="#fff" stroke="#9aa1a8"/><circle cx="${cx-5}" cy="${y+62}" r="2.4" fill="#2b3036"/><circle cx="${cx+5}" cy="${y+62}" r="2.4" fill="#2b3036"/>`;
- else if(M.v=='bor')for(let i=0;i<M.w*2;i++)s+=`<rect x="${x+4+i*(w-6)/(M.w*2)}" y="${y+50}" width="${(w-6)/(M.w*2)-2}" height="20" rx="1" fill="${i%2?'#1d4ed8':'#8b5a2b'}"/>`;
+const MH=112;
+function modSVG(m,M,x,y,S,lb){const w=M.w*MW-2,h=MH,cx=x+1+w/2,K='#2b3036';
+ let s=`<g data-m="${m.id}" class="mod"><rect x="${x+1}" y="${y}" width="${w}" height="${h}" rx="2.5" fill="url(#mg)" stroke="${S?'#e0a800':'#8f969c'}" stroke-width="${S?3.5:1}"/>`;
+ s+=`<rect x="${x+2.5}" y="${y+25}" width="${w-3}" height="${h-50}" rx="1.5" fill="#fbfbf9" stroke="#c4c9ce" stroke-width=".8"/>`;
+ for(let p=0;p<M.w;p++){const tx=x+p*MW+MW/2;for(const ty of[y+12,y+h-12])s+=`<rect x="${tx-7}" y="${ty-7}" width="14" height="14" rx="2" fill="#3a3f45"/><circle cx="${tx}" cy="${ty}" r="5" fill="#c9ced3" stroke="#6b737b" stroke-width=".8"/><path d="M${tx-3.4} ${ty+1.2}l6.8 -2.4" stroke="#4a5158" stroke-width="1.4"/>`}
+ const hw=M.w>1?w-12:15,lev=(c)=>`<rect x="${cx-hw/2-2}" y="${y+46}" width="${hw+4}" height="30" rx="2" fill="#24282c"/><rect x="${cx-hw/2}" y="${y+47}" width="${hw}" height="15" rx="2" fill="${c||'#454b52'}"/><path d="M${cx-hw/2+2} ${y+49}h${hw-4}" stroke="#ffffff" stroke-opacity=".28" stroke-width="1.4"/><text x="${cx}" y="${y+72}" text-anchor="middle" font-size="6" font-weight="800" fill="#9aa1a8">I-ON</text>`;
+ const lab=(t,yy=y+38,fs=9.5)=>`<text x="${cx}" y="${yy}" text-anchor="middle" font-size="${fs}" font-weight="800" fill="${K}">${t}</text>`;
+ const win=`<rect x="${cx-5}" y="${y+79}" width="10" height="5" rx="1" fill="#d62828"/>`;
+ if(['mcb','main','rcd','iso'].includes(M.v)){s+=lab(M.k)+lev(M.v=='iso'?'#b3261e':'')+win;
+  if(M.v=='rcd')s+=`<circle cx="${x+w-6}" cy="${y+36}" r="3.6" fill="#e9c949" stroke="#8a6d0f" stroke-width=".8"/><text x="${x+w-6}" y="${y+38.3}" text-anchor="middle" font-size="5" font-weight="800" fill="#5a4700">T</text><text x="${cx}" y="${y+94}" text-anchor="middle" font-size="${M.w>1?7.5:6.5}" font-weight="800" fill="${K}">IΔn ${M.ma||30}mA</text>`;
+  else if(M.v!='iso')s+=`<text x="${cx-(M.w>1?6:3)}" y="${y+94}" text-anchor="middle" font-size="6" fill="#4a5158">6000</text><rect x="${cx+(M.w>1?6:4)}" y="${y+88}" width="6" height="7" fill="none" stroke="#4a5158" stroke-width=".7"/><text x="${cx+(M.w>1?9:7)}" y="${y+94}" text-anchor="middle" font-size="5.5" fill="#4a5158">3</text>`}
+ else if(M.v=='pvp')s+=lab('PVP')+`<rect x="${cx-25}" y="${y+44}" width="50" height="15" rx="2" fill="#1c1f23"/><text x="${cx}" y="${y+55}" text-anchor="middle" font-size="9.5" font-family="monospace" fill="#ff4d3d">230V</text><rect x="${cx-25}" y="${y+62}" width="50" height="15" rx="2" fill="#1c1f23"/><text x="${cx}" y="${y+73}" text-anchor="middle" font-size="9.5" font-family="monospace" fill="#ff4d3d">12.4A</text><circle cx="${cx-14}" cy="${y+88}" r="3.5" fill="#8a9096"/><circle cx="${cx+14}" cy="${y+88}" r="3.5" fill="#8a9096"/>`;
+ else if(M.v=='spd'){s+=lab(M.k,y+36,8.5);const n=Math.max(1,M.w);for(let p=0;p<n;p++){const px=x+p*MW+MW/2;s+=`<rect x="${px-12}" y="${y+42}" width="24" height="42" rx="2" fill="#e3e6e9" stroke="#9aa1a8"/><rect x="${px-5}" y="${y+48}" width="10" height="8" fill="#35b85a"/><path d="M${px-6} ${y+66}h12M${px-6} ${y+70}h12" stroke="#9aa1a8"/>`}s+=`<text x="${cx}" y="${y+94}" text-anchor="middle" font-size="6.5" font-weight="800" fill="${K}">SPD</text>`}
+ else if(M.v=='pil')s+=lab('PIL',y+36,8)+`<circle cx="${cx}" cy="${y+60}" r="9" fill="#ff3b30" stroke="#a51d16" stroke-width="1.5"/><circle cx="${cx-3}" cy="${y+57}" r="2.5" fill="#ffb3ad"/>`;
+ else if(M.v=='con')s+=lab(M.k,y+36,8.5)+`<rect x="${cx-hw/2}" y="${y+44}" width="${hw}" height="28" rx="2" fill="#dfe3e6" stroke="#9aa1a8"/><rect x="${cx-5}" y="${y+50}" width="10" height="10" fill="#1c1f23"/><text x="${cx}" y="${y+88}" text-anchor="middle" font-size="7" font-weight="700" fill="${K}">A1 A2</text>`;
+ else if(M.v=='rel')s+=lab('RELOJ',y+36,7.5)+`<circle cx="${cx}" cy="${y+62}" r="${Math.min(16,w/2-3)}" fill="#fff" stroke="#59616a" stroke-width="1.5"/><path d="M${cx} ${y+62}v-9M${cx} ${y+62}h6" stroke="#1c1f23" stroke-width="1.6"/>`;
+ else if(M.v=='med'){const lw=Math.min(50,w-6);s+=lab(M.k,y+36,8.5)+`<rect x="${cx-lw/2}" y="${y+46}" width="${lw}" height="16" rx="2" fill="#1c2a1c"/><text x="${cx}" y="${y+58}" text-anchor="middle" font-size="${lw<40?7:9}" font-family="monospace" fill="#7dff9a">0000.0</text><circle cx="${cx}" cy="${y+74}" r="2.5" fill="#ff3b30"/>`}
+ else if(M.v=='gm')s+=lab(M.k,y+36,8.5)+`<circle cx="${cx}" cy="${y+62}" r="14" fill="#2b3036"/><path d="M${cx-10} ${y+62}h20" stroke="#ffd84a" stroke-width="3.4" stroke-linecap="round"/>`;
+ else if(M.v=='fus'){s+=lab(M.k,y+36,8.5);for(let p=0;p<M.w;p++){const fx=x+p*MW+MW/2;s+=`<rect x="${fx-9}" y="${y+42}" width="18" height="44" rx="3" fill="#d9dde1" stroke="#9aa1a8"/><rect x="${fx-4}" y="${y+50}" width="8" height="26" rx="2" fill="#f2f2ee" stroke="#b9bfc5"/>`}}
+ else if(M.v=='tom')s+=`<circle cx="${cx}" cy="${y+56}" r="16" fill="#fff" stroke="#9aa1a8"/><circle cx="${cx-5}" cy="${y+56}" r="2.4" fill="#2b3036"/><circle cx="${cx+5}" cy="${y+56}" r="2.4" fill="#2b3036"/>`;
+ else if(M.v=='bor')for(let i=0;i<M.w*2;i++)s+=`<rect x="${x+4+i*(w-6)/(M.w*2)}" y="${y+46}" width="${(w-6)/(M.w*2)-2}" height="28" rx="1" fill="${i%2?'#1d4ed8':'#8b5a2b'}"/>`;
  return s+'</g>'}
-function panelSVG(pn,ms,big){const pad=58,RH=176,iw=pn.per*MW,w=iw+pad*2+30,h=pn.rails.length*RH+50;
- let s=`<svg viewBox="0 0 ${w} ${h}" width="${w}" style="max-width:${w}px${big?`;min-width:${Math.round(w*.9)}px`:''}" font-family="Manrope,Arial,sans-serif"><rect x="2" y="2" width="${w-4}" height="${h-4}" rx="10" fill="#c3c8cd" stroke="#868e96" stroke-width="2"/><rect x="16" y="16" width="${w-32}" height="${h-32}" rx="6" fill="#e4e7ea" stroke="#aab1b8"/>`;
+const MGRAD=`<defs><linearGradient id="mg" x1="0" x2="1"><stop offset="0" stop-color="#e9eae6"/><stop offset=".5" stop-color="#f8f8f5"/><stop offset="1" stop-color="#e3e4e0"/></linearGradient><pattern id="duct" width="10" height="18" patternUnits="userSpaceOnUse"><rect width="10" height="18" fill="#cfd3d6"/><rect x="3" y="3" width="4" height="12" rx="1" fill="#a9afb5"/></pattern><pattern id="pe" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="12" height="12" fill="#2f9e55"/><rect width="6" height="12" fill="#e8c547"/></pattern></defs>`;
+function panelSVG(pn,ms,big){const pad=58,RH=200,iw=pn.per*MW,w=iw+pad*2,h=pn.rails.length*RH+92;
+ const g=circuits().groups.find(x=>x.pn==pn),cOf={};if(g)for(const c of g.cs)if(c.cb)cOf[c.cb.m.id]=c;
+ let s=`<svg viewBox="0 0 ${w} ${h}" width="${w}" style="max-width:${w}px${big?`;min-width:${Math.round(w*.9)}px`:''}" font-family="Manrope,Arial,sans-serif">${MGRAD}<rect x="2" y="2" width="${w-4}" height="${h-4}" rx="10" fill="#c3c8cd" stroke="#868e96" stroke-width="2"/><rect x="16" y="16" width="${w-32}" height="${h-32}" rx="6" fill="#e4e7ea" stroke="#aab1b8"/>`;
  for(const[x,y]of[[9,9],[w-9,9],[9,h-9],[w-9,h-9]])s+=`<circle cx="${x}" cy="${y}" r="4" fill="#8e969e"/>`;
- const gx=pad+iw+18;s+=`<rect x="${gx}" y="40" width="12" height="${h-80}" rx="2" fill="#2f9e55"/>`;for(let y=56;y<h-46;y+=22)s+=`<circle cx="${gx+6}" cy="${y}" r="3.2" fill="#e8c547" stroke="#8a6d0f" stroke-width=".8"/>`;
- pn.rails.forEach((rail,i)=>{const y0=26+i*RH,my=y0+36,u=rail.reduce((a,m)=>a+mi(m).w,0);
-  s+=`<rect x="${pad-16}" y="${my+47}" width="${iw+32}" height="18" fill="#b3b9bf" stroke="#8d949b"/><text x="${pad-16}" y="${y0+6}" font-size="10" font-weight="700" fill="#6b737b">Riel ${i+1}</text>`;
-  if(u)s+=`<path d="M${pad+MW/2} ${y0+14}H${pad+u*MW-MW/2}" stroke="#d62828" stroke-width="3" stroke-linecap="round"/><path d="M${pad+MW/2} ${y0+22}H${pad+u*MW-MW/2}" stroke="#1d4ed8" stroke-width="3" stroke-linecap="round"/><path d="M${pad+u*MW} ${my+100}H${gx}" stroke="#16a34a" stroke-width="2.2"/>`;
-  let x=pad;for(const m of rail){const M=mi(m);
-   for(let p=0;p<M.w;p++){const cx=x+p*MW+MW/2,isN=M.neu&&M.w>1&&p==M.w-1;s+=`<path d="M${cx} ${isN?y0+22:y0+14}V${my+14}" stroke="${isN?'#1d4ed8':'#d62828'}" stroke-width="2.4"/>`}
-   if(M.v=='mcb')s+=`<path d="M${x+MW/2} ${my+100}v26" stroke="#d62828" stroke-width="2.4"/>`;
-   s+=modSVG(m,M,x,my,ms==m.id);x+=M.w*MW}});
+ const nb=h-58,bars=(y,fill,lb,c)=>{let o=`<rect x="${pad}" y="${y}" width="${Math.min(iw,260)}" height="12" rx="2" fill="${fill}"/>`;for(let i=0;i<Math.floor(Math.min(iw,260)/20);i++)o+=`<circle cx="${pad+10+i*20}" cy="${y+6}" r="3.6" fill="#e8c547" stroke="#8a6d0f" stroke-width=".8"/>`;return o+`<text x="${pad-8}" y="${y+10}" text-anchor="end" font-size="10" font-weight="800" fill="${c}">${lb}</text>`};
+ s+=bars(nb,'#1d4ed8','N','#1d4ed8')+bars(nb+20,'url(#pe)','PE','#15803d');
+ pn.rails.forEach((rail,i)=>{const y0=24+i*RH,my=y0+40;
+  s+=`<text x="${pad-16}" y="${y0+6}" font-size="10" font-weight="700" fill="#6b737b">Riel ${i+1}</text><rect x="${pad-16}" y="${my+47}" width="${iw+32}" height="18" fill="#b3b9bf" stroke="#8d949b"/>`;
+  for(let k=0;k<Math.floor((iw+20)/16);k++)s+=`<rect x="${pad-10+k*16}" y="${my+53}" width="9" height="5" rx="2.5" fill="#8d949b"/>`;
+  s+=`<rect x="${pad-16}" y="${my+MH+26}" width="${iw+32}" height="18" fill="url(#duct)" stroke="#9aa1a8"/>`;
+  // peines: uno por grupo que nace en un diferencial (o el inicio del riel)
+  let x=pad,grp=[];const flush=()=>{if(grp.length>1){const a=grp[0],b=grp[grp.length-1];s+=`<rect x="${a-7}" y="${y0+20}" width="${b-a+14}" height="7" rx="2" fill="#5d646b"/><path d="M${a-5} ${y0+23.5}H${b+5}" stroke="#8b5a2b" stroke-width="1.6"/>`;for(const px of grp)s+=`<path d="M${px} ${y0+27}V${my+6}" stroke="#b08d57" stroke-width="2.4"/>`}grp=[]};
+  for(const m of rail){const M=mi(m);if(m.t=='rcd'||m.g){flush()}
+   if(m.t=='rcd'||m.g)for(let p=0;p<M.w;p++){const px=x+p*MW+MW/2,isN=M.neu&&p==M.w-1;s+=`<path d="M${px} ${y0+4}V${my+6}" stroke="${isN?'#1d4ed8':'#8b5a2b'}" stroke-width="3"/>`}
+   else if(PROT.includes(m.t)||m.t=='rcbo')grp.push(x+MW/2);
+   else for(let p=0;p<M.w;p++){const px=x+p*MW+MW/2;s+=`<path d="M${px} ${y0+12}V${my+6}" stroke="#8b5a2b" stroke-width="2"/>`}
+   if(PROT.includes(m.t)||m.t=='rcbo'||m.t=='rcd')for(let p=0;p<M.w;p++){const px=x+p*MW+MW/2,isN=M.neu&&p==M.w-1;s+=`<path d="M${px} ${my+MH-6}V${my+MH+34}" stroke="${isN?'#1d4ed8':m.t=='rcd'?'#8b5a2b':'#8b5a2b'}" stroke-width="2.4"/>`}
+   x+=M.w*MW}
+  flush();x=pad;
+  for(const m of rail){const M=mi(m);s+=modSVG(m,M,x,my,ms==m.id);const c=cOf[m.id],t=m.g?'GRAL':m.t=='rcd'?'ID':c?c.code:PROT.includes(m.t)?'RES':'';
+   if(t)s+=`<rect x="${x+2}" y="${my+MH+6}" width="${M.w*MW-4}" height="15" rx="2" fill="#fff" stroke="#c4c9ce"/><text x="${x+M.w*MW/2}" y="${my+MH+17}" text-anchor="middle" font-size="9" font-weight="800" fill="${c&&c.iss.some(z=>z.l=='err')?'#c0262d':'#2b3036'}">${t}</text>`;
+   x+=M.w*MW}});
  return s+'</svg>'}
 
 function itemSVG(I,x,y,w,h){const face={pp:'#2e343b',sw:'#1d2126',rtr:'#25303b',ont:'#d5dade',odf:'#d5dade',org:'#17191c',pdu:'#17191c',nvr:'#23272c',shelf:'#5a6169',ups:'#17191c',gen:'#23272c',blank:'#1b1e22',fan:'#1b1e22'}[I.v];
@@ -229,7 +276,7 @@ function runCalc(r,W,p=P){const sy=SYS[r.sy]||SYS.mono,C=CE[r.c]||CE.nya,s=+r.s|
 function elec(p=P){const E=p.runs.filter(r=>r.k=='e'),adj={};for(const r of E){(adj[r.a]=adj[r.a]||[]).push(r);(adj[r.b]=adj[r.b]||[]).push(r)}
  const dist={},par={},order=[];
  const bfs=st=>{const q=[st];dist[st]=0;while(q.length){const id=q.shift();order.push(id);for(const r of adj[id]||[]){const o=r.a==id?r.b:r.a;if(dist[o]==null){dist[o]=dist[id]+1;par[o]=r;q.push(o)}}}};
- const pri=n=>['med','med3','gen'].includes(n.t)?0:n.t=='tab'?1:2;
+ const pri=n=>SRC.includes(n.t)?0:n.t=='tab'?1:2;
  for(const n of p.nodes.filter(n=>adj[n.id]).sort((a,b)=>pri(a)-pri(b)))if(dist[n.id]==null)bfs(n.id);
  const load={},kids={};for(const n of p.nodes)load[n.id]=nodeW(n);
  for(const id of order){const r=par[id];if(r){const up=r.a==id?r.b:r.a;(kids[up]=kids[up]||[]).push(id)}}
@@ -237,7 +284,112 @@ function elec(p=P){const E=p.runs.filter(r=>r.k=='e'),adj={};for(const r of E){(
  const run={},vd={};
  for(const id of order){const r=par[id];if(!r)continue;const up=r.a==id?r.b:r.a,x=run[r.id]=runCalc(r,load[id],p),pu=par[up];vd[id]=(pu&&pu.sy==r.sy?vd[up]||0:0)+x.dvp}
  for(const r of E)if(!run[r.id])run[r.id]=runCalc(r,Math.min(load[r.a]||0,load[r.b]||0),p);
- return{run,vd,load}}
+ return{run,vd,load,par,kids}}
+
+/* ---------- circuitos y cuadro de cargas ---------- */
+const SRC=['med','med3','gen','medb'],PNT=['tab','tsec'],PROT=['mcb','rcbo','dcb','gm','fus'];
+const isLight=t=>/^(luz|apl|cint|emer|int|dim|sen|tim)/.test(t),isLum=t=>/^(luz|apl|cint|emer)/.test(t),isOut=t=>/^enc/.test(t);
+const pnNodes=(p=P)=>p.nodes.filter(n=>PNT.includes(n.t));
+// Une cada tablero dibujado en el plano con su tablero del frente: primero los ligados, luego en orden.
+function pmap(p=P){const ns=pnNodes(p),byN={},byP={};
+ for(const n of ns){const pn=p.panels.find(x=>x.id==n.pn);if(pn&&!byP[pn.id]){byN[n.id]=pn;byP[pn.id]=n}}
+ const fn=ns.filter(n=>!byN[n.id]),fp=p.panels.filter(x=>!byP[x.id]);fn.forEach((n,i)=>{if(fp[i]){byN[n.id]=fp[i];byP[fp[i].id]=n}});return{byN,byP}}
+// Protecciones de salida del tablero y el diferencial que protege a cada una (el más cercano a su izquierda en el mismo riel).
+function pnProt(pn){const L=[],rcdOf={};pn.rails.forEach((rail,ri)=>{let rc=null;rail.forEach((m,j)=>{if(m.t=='rcd')rc=m;if(m.g||!PROT.includes(m.t))return;rcdOf[m.id]=m.t=='rcbo'?m:rc;L.push({m,ri,j})})});return{L,rcdOf}}
+const pnGen=pn=>pn.rails.flat().find(m=>m.g);
+const condN=sy=>(COND[sy]||COND.mono).length;
+const condTxt=(sy,s,c)=>`${condN(sy)}×${secTxt(s)} mm² ${(CE[c]?.n||'').split(' ')[0]}`;
+function cName(ts){const L=ts.filter(isLight).length,O=ts.filter(isOut).length,E=ts.filter(t=>!isLight(t)&&!isOut(t)&&t!='caja');
+ if(ts.some(t=>PNT.includes(t)))return'Alimentación subtablero';if(ts.includes('inv'))return'Inyección solar';if(ts.some(t=>NT[t]?.dist))return'Equipos de red';
+ if(E.length==1&&!L&&!O)return NT[E[0]].s;if(L&&!O&&!E.length)return'Alumbrado';if(O&&!L&&!E.length)return'Enchufes';if(E.length&&!L&&!O)return'Equipos';return'Alumbrado y enchufes'}
+function polesOk(c,m){const p=m.p||'1P';if(c.sy=='dc')return m.t=='dcb'||m.t=='fus'&&m.tp=='gPV';if(m.t=='dcb')return false;return SYS[c.sy]?.ph==3?/^[34]/.test(p):!/^[34]/.test(p)}
+let CCK=null,CCV=null;
+function circuits(p=P){const key=JSON.stringify([p.nodes,p.runs,p.panels,p.esc,p.baj,p.res]);if(p==P&&CCK==key)return CCV;
+ const EL=elec(p),{byN}=pmap(p),groups=[],runC={};
+ for(const N of pnNodes(p)){const pn=byN[N.id]||null,feed=EL.par[N.id];
+  const cs=p.runs.filter(r=>r.k=='e'&&(r.a==N.id||r.b==N.id)&&r!=feed).map(r=>{const oid=r.a==N.id?r.b:r.a,o=nodeIn(p,oid);if(!o||SRC.includes(o.t))return null;
+   const ids=[],seen=new Set([N.id]),st=[oid];while(st.length){const id=st.pop();if(seen.has(id))continue;seen.add(id);ids.push(id);if(PNT.includes(nodeIn(p,id)?.t))continue;for(const k of EL.kids[id]||[])st.push(k)}
+   const rs=[r,...ids.slice(1).map(id=>EL.par[id]).filter(x=>x&&x!=r)],ts=ids.map(id=>nodeIn(p,id).t),x=EL.run[r.id];
+   const iz=Math.min(...rs.map(q=>EL.run[q.id]?.iz||99)),thin=rs.reduce((a,q)=>(+q.s||2.5)<(+a.s||2.5)?q:a,r);
+   return{r,o,ids,rs,ts,sy:r.sy||'mono',W:EL.load[oid]||0,I:x?.I||0,iz,thin,vd:Math.max(0,...ids.map(id=>EL.vd[id]||0)),
+    name:r.cn||cName(ts),O:ts.filter(isOut).length,Lu:ts.filter(isLum).length,E:ts.filter(t=>!isLight(t)&&!isOut(t)&&!['caja','pat'].includes(t)).length,iss:[]}}).filter(Boolean);
+  const {L,rcdOf}=pn?pnProt(pn):{L:[],rcdOf:{}},taken=new Set();
+  for(const c of cs){const m=L.find(x=>x.m.id==c.r.cb);if(m&&!taken.has(m.m.id)){c.cb=m;taken.add(m.m.id)}}
+  for(const c of cs.filter(c=>!c.cb).sort((a,b)=>a.iz-b.iz||b.I-a.I)){const free=L.filter(x=>!taken.has(x.m.id)),ok=free.filter(x=>polesOk(c,x.m));
+   const f=ok.filter(x=>x.m.a>=c.I&&x.m.a<=c.iz+.5).sort((a,b)=>b.m.a-a.m.a)[0]||ok[0]||free[0];if(f){c.cb=f;c.auto=1;taken.add(f.m.id)}}
+  cs.sort((a,b)=>(a.cb?a.cb.ri*100+a.cb.j:1e4)-(b.cb?b.cb.ri*100+b.cb.j:1e4));
+  const gen=pn&&pnGen(pn),fsy=feed?.sy,tri=SYS[fsy]?.ph==3||!!(gen&&/^[34]/.test(gen.p||'')),ph={L1:0,L2:0,L3:0};
+  cs.forEach((c,i)=>{c.code='C'+(i+1);c.rcd=c.cb?rcdOf[c.cb.m.id]:null;for(const q of c.rs)runC[q.id]=c});
+  if(tri){for(const c of cs.filter(c=>SYS[c.sy]?.ph==3))for(const k in ph)ph[k]+=c.W/3;
+   for(const c of cs.filter(c=>c.sy!='dc'&&SYS[c.sy]?.ph!=3).sort((a,b)=>b.W-a.W)){c.ph=['L1','L2','L3'].includes(c.r.ph)?c.r.ph:Object.keys(ph).sort((a,b)=>ph[a]-ph[b])[0];ph[c.ph]+=c.W}}
+  for(const c of cs){const A=(l,t)=>c.iss.push({l,t}),m=c.cb?.m;
+   if(!m)A('err','No tiene automático: agrega uno en el tablero.');
+   else{if(!polesOk(c,m))A('err',c.sy=='dc'?'Circuito de corriente continua con protección de alterna: usa automático DC o fusible gPV.':SYS[c.sy]?.ph==3?`Circuito trifásico con automático ${m.p}.`:`Circuito monofásico con automático ${m.p}.`);
+    if(m.a<c.I)A('err',`El automático de ${nfx(m.a)} A es menor que la corriente de ${nf(c.I,1)} A: se va a disparar.`);
+    if(m.a>c.iz+.5)A('err',`Automático de ${nfx(m.a)} A con cable de ${secTxt(c.thin.s)} mm², que soporta ≈${nf(c.iz,0)} A: el cable se calienta antes de que corte.`);
+    if(c.ts.some(t=>t=='mot'||t=='bom')&&m.c=='B')A('warn','Motor o bomba con curva B: usa curva C o D para el arranque.')}
+   if(c.O&&!(c.rcd&&(c.rcd.ma||30)<=30))A('err','Enchufes sin diferencial de 30 mA.');
+   if(c.O&&c.ts.some(isLight))A('warn','Mezcla alumbrado y enchufes: lo usual es separarlos en circuitos distintos.');
+   if(c.vd>5)A('err',`Caída de tensión de ${nf(c.vd,1)} % (máximo 5 %).`);else if(c.vd>3)A('warn',`Caída de tensión de ${nf(c.vd,1)} %.`)}
+  const W=cs.reduce((a,c)=>a+c.W,0),V=tri?380:220,I=tri?W/(Math.sqrt(3)*V*PF):W/(V*PF),g={N,pn,cs,feed,tri,ph,W,I,gen,all:L,free:L.filter(x=>!taken.has(x.m.id)),iss:[]};
+  if(gen&&I>gen.a)g.iss.push({l:'warn',t:`La potencia instalada (${nf(I,1)} A) supera el automático general de ${nfx(gen.a)} A: revisa la simultaneidad de uso o el empalme.`});
+  if(tri&&cs.length>2){const v=Object.values(ph),mx=Math.max(...v);if(mx&&(mx-Math.min(...v))/mx>.25)g.iss.push({l:'warn',t:`Fases desbalanceadas: L1 ${nf(ph.L1,0)} W, L2 ${nf(ph.L2,0)} W, L3 ${nf(ph.L3,0)} W.`})}
+  if(!pn)g.iss.push({l:'warn',t:'Este tablero del plano no tiene tablero en la pestaña Tableros.'});
+  groups.push(g)}
+ const out={groups,runC};if(p==P){CCK=key;CCV=out}return out}
+const cPts=c=>[c.O&&c.O+(c.O>1?' enchufes':' enchufe'),c.Lu&&c.Lu+(c.Lu>1?' luces':' luz'),c.E&&c.E+(c.E>1?' equipos':' equipo')].filter(Boolean).join(', ')||'—';
+const cbTxt=m=>m?`${m.c||''}${nfx(m.a)} A ${m.p}`:'—';
+function ccTable(g,ed){const rows=g.cs.map(c=>{const m=c.cb?.m,e=c.iss.some(i=>i.l=='err'),w=c.iss.length&&!e,st=e?'err':w?'warn':'ok';
+  const opts=ed?g.all.map(x=>{const u=g.cs.find(o=>o.cb==x);return`<option value="${x.m.id}" ${x==c.cb?'selected':''}>${esc(cbTxt(x.m))} · riel ${x.ri+1}${u&&u!=c?' · ahora '+u.code:''}</option>`}).join('')+(c.cb?'':'<option value="" selected>Sin automático</option>'):'';
+  return`<tr class="${st}"><td><b>${c.code}</b></td><td>${ed?`<input data-cn="${c.r.id}" value="${esc(c.name)}" aria-label="Nombre del circuito ${c.code}">`:esc(c.name)}</td><td>${cPts(c)}</td><td class="n">${nf(c.W,0)}</td><td class="n">${nf(c.I,1)}</td>
+  <td>${ed&&opts?`<select data-cb="${c.r.id}" aria-label="Automático del circuito ${c.code}">${opts}</select>`:esc(cbTxt(m))}</td><td>${c.rcd?esc(c.rcd.t=='rcbo'?'RCBO '+(c.rcd.ma||30)+' mA':nfx(c.rcd.a)+' A '+(c.rcd.ma||30)+' mA'):'—'}</td><td>${esc(condTxt(c.sy,c.r.s,c.r.c))}</td><td class="n">${nf(c.iz,0)} A</td><td class="n">${nf(c.vd,1)} %</td>
+  ${g.tri?`<td>${c.ph?(ed?`<select data-ph="${c.r.id}" aria-label="Fase del circuito ${c.code}">${opt(['L1','L2','L3'],c.ph)}</select>`:c.ph):'3F'}</td>`:''}<td class="${st}">${e?'Corregir':w?'Revisar':'Bien'}</td></tr>`}).join('');
+ const gen=g.gen,iss=[...g.iss,...g.cs.flatMap(c=>c.iss.map(i=>({l:i.l,t:c.code+' '+c.name+': '+i.t})))];
+ return`<div class="tscroll"><table class="cct"><thead><tr><th>Circ.</th><th>Nombre</th><th>Puntos</th><th class="n">W</th><th class="n">A</th><th>Automático</th><th>Diferencial</th><th>Conductor</th><th class="n">Soporta</th><th class="n">Caída</th>${g.tri?'<th>Fase</th>':''}<th>Estado</th></tr></thead>
+ <tbody>${rows||`<tr><td colspan="12" class="mut">Une puntos eléctricos al tablero en el plano para crear circuitos.</td></tr>`}</tbody>
+ <tfoot><tr><td colspan="3">Total instalado${gen?` · general ${esc(cbTxt(gen))}`:''}</td><td class="n">${nf(g.W,0)}</td><td class="n">${nf(g.I,1)}</td><td colspan="${g.tri?7:6}">${g.tri?`L1 ${nf(g.ph.L1,0)} W · L2 ${nf(g.ph.L2,0)} W · L3 ${nf(g.ph.L3,0)} W`:''}</td></tr></tfoot></table></div>
+ ${g.free.length?`<p class="mut sm">${g.free.length} automático${g.free.length>1?'s':''} de reserva: ${g.free.map(x=>esc(cbTxt(x.m))).join(', ')}.</p>`:''}
+ ${iss.length?`<ul class="ccis">${iss.map(i=>`<li class="${i.l}">${esc(i.t)}</li>`).join('')}</ul>`:''}`}
+
+/* ---------- diagrama unilineal ---------- */
+function uniSVG(g){const pn=g.pn,K='#15191d',F="font-family=\"Manrope,Arial,sans-serif\"";if(!pn)return'';
+ const{L,rcdOf}=pnProt(pn),byM={};for(const c of g.cs)if(c.cb)byM[c.cb.m.id]=c;
+ const cols=[...L.map(x=>({x,c:byM[x.m.id],rc:rcdOf[x.m.id]})),...g.cs.filter(c=>!c.cb).map(c=>({c,rc:null}))];
+ const acc=pn.rails.flat().filter(m=>!m.g&&!PROT.includes(m.t)&&!['rcd','rcbo'].includes(m.t)&&m.t!='bor');
+ const CW=88,AW=62,X0=150,xA=X0,xC=X0+acc.length*AW+(acc.length?16:0),Wd=Math.max(560,xC+cols.length*CW+30),HB=150,H=470;
+ const ln=(x1,y1,x2,y2,w=1.6)=>`<path d="M${x1} ${y1}L${x2} ${y2}" stroke="${K}" stroke-width="${w}"/>`;
+ const T=(x,y,t,o='')=>`<text x="${x}" y="${y}" font-size="10" fill="${K}" ${o}>${esc(t)}</text>`;
+ const tick=(x,y,n)=>{let o='';for(let i=0;i<n;i++)o+=ln(x-5,y+4-i*4,x+5,y-4-i*4,1.2);return o};
+ const brk=(x,y,rc)=>{let o=ln(x,y,x,y+10)+ln(x-4,y+6,x+4,y+14,1.4)+ln(x+4,y+6,x-4,y+14,1.4)+ln(x,y+34,x-11,y+13)+ln(x,y+34,x,y+44);
+  if(rc)o+=`<ellipse cx="${x}" cy="${y+40}" rx="9" ry="3.5" fill="none" stroke="${K}" stroke-width="1.4"/><path d="M${x-9} ${y+40}h-6V${y+24}h9" fill="none" stroke="${K}" stroke-width="1" stroke-dasharray="2 2"/>`;return o};
+ let s=`<svg viewBox="0 0 ${Wd} ${H}" width="${Wd}" style="max-width:100%;height:auto;background:#fff" ${F}>`;
+ const xm=X0-60,fd=g.feed,src=fd&&nodeIn(P,fd.a==g.N.id?fd.b:fd.a);
+ if(src&&['med','med3','medb'].includes(src.t)){s+=`<circle cx="${xm}" cy="34" r="16" fill="#fff" stroke="${K}" stroke-width="1.6"/>`+T(xm,38,'kWh','text-anchor="middle" font-weight="800" font-size="9"')+ln(xm,4,xm,18)}
+ else if(src&&src.t=='gen'){s+=`<circle cx="${xm}" cy="34" r="16" fill="#fff" stroke="${K}" stroke-width="1.6"/>`+T(xm,38,'G','text-anchor="middle" font-weight="800"')}
+ else s+=ln(xm,6,xm,18)+T(xm+8,14,'Alimentación','font-size="9"');
+ if(fd){s+=T(xm+24,30,(SYS[fd.sy]||SYS.mono).n,'font-weight="700"')+T(xm+24,43,condTxt(fd.sy,fd.s,fd.c));s+=tick(xm,62,condN(fd.sy))}
+ s+=ln(xm,50,xm,78);const gn=g.gen;
+ if(gn){s+=brk(xm,78)+T(xm+16,98,'General '+cbTxt(gn),'font-weight="700"')+T(xm+16,111,gn.ka?nfx(gn.ka)+' kA':'')}else s+=ln(xm,78,xm,122);
+ s+=ln(xm,122,xm,HB)+`<path d="M${xm} ${HB}H${Math.max(xm+20,xC+cols.length*CW-CW/2)}" stroke="${K}" stroke-width="4"/>`+T(8,HB-6,g.tri?'Barra 380 V 3F+N':'Barra 220 V F+N','font-size="9" fill="#5b6570"');
+ acc.forEach((m,i)=>{const x=xA+i*AW+AW/2,M=mi(m);s+=ln(x,HB,x,HB+30);
+  if(m.t=='spd')s+=`<rect x="${x-10}" y="${HB+30}" width="20" height="26" fill="#fff" stroke="${K}" stroke-width="1.6"/><path d="M${x} ${HB+34}v14l-4 -5m4 5l4 -5" fill="none" stroke="${K}" stroke-width="1.4"/>`+ln(x,HB+56,x,HB+70)+ln(x-9,HB+70,x+9,HB+70,2)+ln(x-6,HB+74,x+6,HB+74,2)+ln(x-3,HB+78,x+3,HB+78,2);
+  else if(m.t=='pil')s+=`<circle cx="${x}" cy="${HB+40}" r="9" fill="#fff" stroke="${K}" stroke-width="1.6"/>`+ln(x-6,HB+34,x+6,HB+46)+ln(x+6,HB+34,x-6,HB+46);
+  else if(m.t=='fus')s+=`<rect x="${x-5}" y="${HB+30}" width="10" height="22" fill="#fff" stroke="${K}" stroke-width="1.6"/>`+ln(x,HB+30,x,HB+52);
+  else s+=`<rect x="${x-14}" y="${HB+30}" width="28" height="20" fill="#fff" stroke="${K}" stroke-width="1.6"/>`+T(x,HB+44,M.k.slice(0,5),'text-anchor="middle" font-size="8" font-weight="800"');
+  s+=T(x,HB+100,{spd:'Supresor',pvp:'Protector V',pil:'Luz piloto',con:'Contactor',tele:'Telerruptor',rel:'Reloj',kwh:'Medidor',sec:'Seccionador',dcs:'Secc. DC',ats:'Conmutador',tom:'Enchufe DIN',fte:'Fuente'}[m.t]||M.n.split(' ')[0],'text-anchor="middle" font-size="8.5" font-weight="700"')+T(x,HB+112,M.d.split(' · ').slice(0,2).join(' '),'text-anchor="middle" font-size="8" fill="#5b6570"')});
+ let i=0;while(i<cols.length){const rc=cols[i].rc,j0=i;while(i<cols.length&&cols[i].rc===rc&&(!rc||rc.t!='rcbo'))i++;if(i==j0)i++;
+  const gx=k=>xC+k*CW+CW/2,x1=gx(j0),x2=gx(i-1),xr=(x1+x2)/2;let yb=HB;
+  if(rc&&rc.t=='rcd'){s+=ln(xr,HB,xr,HB+14)+brk(xr,HB+14,1)+T(xr+14,HB+30,'ID '+nfx(rc.a)+' A','font-weight="700" font-size="9"')+T(xr+14,HB+42,(rc.ma||30)+' mA '+(rc.cl||''),'font-size="9"');yb=HB+72;
+   s+=ln(xr,HB+58,xr,yb)+`<path d="M${x1} ${yb}H${x2}" stroke="${K}" stroke-width="2.4"/>`}
+  for(let k=j0;k<i;k++){const x=gx(k),col=cols[k],c=col.c,m=col.x?.m,y=yb+26;s+=ln(x,yb,x,y);
+   if(m){s+=brk(x,y,m.t=='rcbo')+T(x+8,y+28,cbTxt(m).replace(/ (\S+)$/,''),'font-size="9" font-weight="700"')+T(x+8,y+40,m.p,'font-size="8.5" fill="#5b6570"')}else s+=`<path d="M${x} ${y}V${y+44}" stroke="#c0262d" stroke-width="1.6" stroke-dasharray="4 3"/>`;
+   const yl=y+44;s+=ln(x,yl,x,yl+44);if(c){s+=tick(x,yl+20,condN(c.sy));const err=c.iss.some(z=>z.l=='err');
+    s+=`<rect x="${x-CW/2+4}" y="${yl+48}" width="${CW-8}" height="104" rx="4" fill="${err?'#fff4f0':'#f6f7f5'}" stroke="${err?'#c0262d':'#d5d9dd'}"/>`+T(x,yl+64,c.code,'text-anchor="middle" font-weight="800" font-size="11"');
+    const nm=c.name.length>14?[c.name.slice(0,c.name.lastIndexOf(' ',14)>4?c.name.lastIndexOf(' ',14):14),c.name.slice(c.name.lastIndexOf(' ',14)>4?c.name.lastIndexOf(' ',14)+1:14)]:[c.name,''];
+    s+=T(x,yl+78,nm[0].slice(0,16),'text-anchor="middle" font-size="9"')+T(x,yl+90,nm[1].slice(0,16),'text-anchor="middle" font-size="9"')+T(x,yl+104,condTxt(c.sy,c.r.s,c.r.c).replace(/ \S+$/,''),'text-anchor="middle" font-size="8.5"')+T(x,yl+117,nf(c.W,0)+' W · '+nf(c.I,1)+' A','text-anchor="middle" font-size="8.5"')+T(x,yl+130,'ΔV '+nf(c.vd,1)+' %','text-anchor="middle" font-size="8.5" fill="#5b6570"')+(c.ph?T(x,yl+143,c.ph,'text-anchor="middle" font-size="8.5" font-weight="700"'):'')}
+   else s+=T(x,yl+64,'Reserva','text-anchor="middle" font-size="9" fill="#5b6570"')}}
+ s+=T(8,H-10,'Simbología IEC 60617. Rayas en la línea: número de conductores.','font-size="8.5" fill="#5b6570"');
+ return s+'</svg>'}
 
 /* ---------- materials, totals, checks ---------- */
 function mats(p=P){const L=[];const add=(k,g,n,d,q,u,c)=>{if(!q)return;const x=L.find(i=>i.k==k);if(x)x.q+=q;else L.push({k,g,n,d,q,u,c})};
@@ -306,9 +458,7 @@ function checks(p=P){const o=[],A=(l,t)=>o.push({l,t});
  for(const pn of p.panels){const M=pn.rails.flat().map(mi);
   if(!M.some(x=>x.v=='rcd'))A('err',`${pn.name}: sin protección diferencial de 30 mA.`);
   else if(!M.some(x=>x.v=='rcd'&&(x.ma||30)<=30))A('err',`${pn.name}: los diferenciales son de más de 30 mA y no protegen a las personas.`)}
- const outs=p.runs.filter(r=>r.k=='e'&&[r.a,r.b].some(id=>T(id)=='tab')&&![r.a,r.b].some(id=>['med','med3','gen'].includes(T(id)))).length;
- const prot=p.panels.flatMap(pn=>pn.rails.flat()).filter(m=>['mcb','rcbo','dcb'].includes(m.t)&&!m.g).length;
- if(outs>prot)A('warn',`Salen ${outs} circuitos del tablero y hay ${prot} automáticos.`);
+ for(const g of circuits(p).groups){const nm=g.pn?.name||g.N.l||'Tablero';for(const i of g.iss)A(i.l,`${nm}: ${i.t}`);for(const c of g.cs)for(const i of c.iss)A(i.l,`${nm} ${c.code} ${c.name}: ${i.t}`)}
  const mods=p.panels.flatMap(pn=>pn.rails.flat());
  if(p.runs.some(r=>r.k=='e'&&r.sy=='dc')&&!mods.some(m=>['dcb','dcs'].includes(m.t)||m.t=='fus'&&m.tp=='gPV'))A('warn','Hay circuitos de corriente continua y ningún tablero tiene protección DC (seccionador, automático DC o fusible gPV).');
  if(p.nodes.some(x=>x.t=='pv')){if(!mods.some(m=>m.t=='spd'&&m.p=='DC'))A('warn','Instalación solar sin supresor de transientes DC.');if(!p.nodes.some(x=>x.t=='medb'))A('warn','Para inyectar energía solar a la red se necesita medidor bidireccional (net billing).')}
@@ -335,6 +485,7 @@ function diag(p=P){const F=[],EL=elec(p),T=id=>nodeIn(p,id);
    if(I>x.iz)add(3,ref,el,`Lleva ${nf(I,1)} A y el cable de ${secTxt(r.s)} mm² soporta ≈${nf(x.iz,0)} A`,'Aumentar la sección del conductor o repartir la carga en otro circuito.',`Cable de ${secTxt(SECS.find(s=>IZ[s]*f>=I)||240)} mm²`);
    else if(m.im!=null&&I>x.iz*.8)add(1,ref,el,`Trabaja al ${nf(I/x.iz*100,0)} % de su capacidad`,'No sumar más cargas a este circuito.','')}
   if(r.k=='e'&&CE[r.c]?.al&&!(r.dg?.sy||[]).includes('alum'))add(2,ref,el,DSY.alum.n,DSY.alum.f,DSY.alum.x)}
+ for(const g of circuits(p).groups)for(const c of g.cs){const m=c.cb?.m;if(m&&m.a>c.iz+.5){const best=FAM.mcb.a.filter(a=>a<=c.iz&&a>=c.I).pop();add(3,{k:'r',id:c.r.id},(g.pn?.name||'Tablero')+' '+c.code+' '+c.name,`Automático de ${nfx(m.a)} A protegiendo cable de ${secTxt(c.thin.s)} mm²`,'El cable se puede quemar sin que el automático corte: bajar el automático o cambiar el cable por uno de mayor sección.',best?`Interruptor automático ${best} A`:`Cable de mayor sección`)}}
  for(const[id,v]of Object.entries(EL.vd)){const n=T(id);if(n&&v>5)add(2,{k:'n',id},lbl(n),`Caída de tensión de ${nf(v,1)} %`,'Aumentar la sección de los tramos que alimentan este punto.','')}
  for(const pn of p.panels){const ref={k:'p',id:pn.id},M=pn.rails.flat().map(mi);fromDg(pn.dg,ref,pn.name,1);
   if(!M.some(x=>x.v=='rcd'))add(3,ref,pn.name,'Sin protección diferencial','Instalar un diferencial de 30 mA: protege a las personas de una electrocución.','Interruptor diferencial 2P 25 A 30 mA');
@@ -391,14 +542,16 @@ function selBox(){const b=$('#selbox');if(!b)return;const n=node(sel),r=P.runs.f
  if(tool=='cab')h=`<span class="mut">${pend?'Ahora toca el punto de destino.':'Toca el punto de origen y luego el de destino. Energía va al tablero; datos al rack o a un switch; TV a la antena o al rack.'}</span>`;
  else if(n){const N=NT[n.t],c=P.runs.filter(x=>x.a==n.id||x.b==n.id).length,vd=elec().vd[n.id];
   h=`<b>${esc(N.n)}</b><input id="nl" value="${esc(n.l)}" placeholder="Nombre" aria-label="Nombre del punto" style="width:140px">`;
-  if(N.g=='e'&&!['med','med3','tab','tsec','caja','pat','inv','mppt','cdc','medb'].includes(n.t))h+=`<label class="inl">Potencia<input id="nw" type="number" min="0" step="10" inputmode="numeric" value="${nodeW(n)}" aria-label="Potencia en watts"> W</label>`;
+  if(N.dist||N.g=='e'&&!['med','med3','tab','tsec','caja','pat','inv','mppt','cdc','medb'].includes(n.t))h+=`<label class="inl">Potencia<input id="nw" type="number" min="0" step="10" inputmode="numeric" value="${nodeW(n)}" aria-label="Potencia en watts"> W</label>`;
   if(N.poe)h+=`<span class="mut">PoE ${N.poe} W${N.lv==3?' · 802.3bt':N.lv==2?' · PoE+':''}</span>`;
   if(vd)h+=`<span class="${vd>5?'err':vd>3?'warn':'mut'}">Caída ${nf(vd,1)} %</span>`;
   h+=`<span class="mut">${c} cable${c==1?'':'s'}</span>${dgBtn(n)}<button class="chip" data-act="delsel">Eliminar</button>`}
  else if(r){h=`<b>${KIND[r.k]}</b><span>${nf(runLen(r),2)} m</span>`;
   if(r.k=='e'){const x=elec().run[r.id],mx=CE[r.c]?.max;
    h+=`<select id="rs_sy" aria-label="Sistema">${opt(Object.keys(SYS),r.sy,k=>SYS[k].n+' · '+SYS[k].s)}</select>${r.sy=='dc'?`<select id="rs_v" aria-label="Tensión continua">${opt(DCV,r.v,v=>v+' V DC')}</select>`:''}<select id="rs_c" aria-label="Tipo de cable">${opt(Object.keys(CE),r.c,k=>CE[k].n)}</select><select id="rs_s" aria-label="Sección">${opt(SECS.filter(x=>!mx||x<=mx),r.s,x=>secTxt(x)+' mm² ≈ '+AWG[x]+(AWG[x].includes('MCM')?'':' AWG'))}</select>`;
-   if(x)h+=`<span class="${x.I>x.iz?'err':'mut'}">${nf(x.W,0)} W · ${nf(x.I,1)} A de ≈${nf(x.iz,0)} A · caída ${nf(x.dvp,1)} %</span>`}
+   if(x)h+=`<span class="${x.I>x.iz?'err':'mut'}">${nf(x.W,0)} W · ${nf(x.I,1)} A de ≈${nf(x.iz,0)} A · caída ${nf(x.dvp,1)} %</span>`;
+   const g=circuits().groups.find(g=>g.cs.includes(circuits().runC[r.id])),c=circuits().runC[r.id];
+   if(c)h+=`<span class="${c.iss.some(i=>i.l=='err')?'err':'mut'}">${c.code} ${esc(c.name)} · ${c.cb?esc(cbTxt(c.cb.m)):'sin automático'}${c.rcd?' · diferencial '+(c.rcd.ma||30)+' mA':''}</span><button class="chip" data-act="gocc" data-p="${g?.pn?.id||''}">Cuadro de cargas</button>`;else h+=`<span class="mut">Alimentador</span>`}
   else h+=`<select id="rs_c" aria-label="Tipo de cable">${opt(Object.keys(CAB[r.k]),r.c,k=>CAB[r.k][k].n)}</select><span class="mut">${esc(CAB[r.k][r.c]?.d||'')}</span>`;
   h+=`${dgBtn(r)}<button class="chip" data-act="flip">Cambiar recorrido</button><button class="chip" data-act="delsel">Eliminar</button>`}
  else if(tool!='sel'&&NT[tool])h=`<span class="mut">Toca el plano para colocar: ${esc(NT[tool].n.toLowerCase())}.</span>`;
@@ -426,7 +579,7 @@ const curPanel=()=>P.panels[pi]||P.panels[0];
 const curRack=()=>P.racks[ki]||P.racks[0];
 const used=rail=>rail.reduce((a,m)=>a+mi(m).w,0);
 function railOf(id){const pn=curPanel();if(!pn)return null;for(let i=0;i<pn.rails.length;i++){const j=pn.rails[i].findIndex(m=>m.id==id);if(j>=0)return[i,j]}return null}
-function miniMod(m){const M=mi(m);return`<svg viewBox="-2 -2 ${M.w*MW+4} 116" aria-hidden="true">${modSVG({id:''},M,0,0,false)}</svg>`}
+function miniMod(m){const M=mi(m);return`<svg viewBox="-2 -2 ${M.w*MW+4} 116" aria-hidden="true">${MGRAD}${modSVG({id:''},M,0,0,false)}</svg>`}
 function miniItem(k){const I=RKI[k],h=I.h*26-2;return`<svg viewBox="0 0 300 ${h}" aria-hidden="true">${itemSVG(I,0,0,300,h)}</svg>`}
 const pSel=(F,m,pre)=>`<div class="grid2 psel">${Object.keys(FPARAM).filter(k=>F[k]&&F[k].length>1).map(k=>`<label class="f">${FPARAM[k]}<select id="${pre}${k}">${opt(F[k],m[k],v=>nfx(v)+(FUNIT[k]||''))}</select></label>`).join('')}</div>`;
 function famForm(){if(!fp||fp.t!=fam)fp=modNew(fam);const M=mi(fp);
@@ -434,9 +587,14 @@ function famForm(){if(!fp||fp.t!=fam)fp=modNew(fam);const M=mi(fp);
 function vTab(){const pn=curPanel();
  if(!pn){V.innerHTML=`<div class="wrap"><h2>Tableros</h2><p class="mut">El proyecto no tiene tableros.</p><button class="btn" data-act="addpanel">Agregar tablero</button></div>`;return}
  if(ri>=pn.rails.length)ri=0;const rs=railOf(msel),m=rs&&pn.rails[rs[0]][rs[1]],M=m&&mi(m);
- V.innerHTML=`<div class="wrap"><div class="chips scroll">${P.panels.map((x,i)=>`<button class="chip" aria-pressed="${x==pn}" data-act="selpanel" data-i="${i}">${esc(x.name)}</button>`).join('')}<button class="chip" data-act="addpanel">+ Tablero</button></div>
+ const g=circuits().groups.find(x=>x.pn==pn),cv=m&&g&&g.cs.find(c=>c.cb?.m.id==m.id);
+ const head=`<div class="wrap${tv=='front'?'':' wide'}"><div class="chips scroll">${P.panels.map((x,i)=>`<button class="chip" aria-pressed="${x==pn}" data-act="selpanel" data-i="${i}">${esc(x.name)}</button>`).join('')}<button class="chip" data-act="addpanel">+ Tablero</button></div>
+ <div class="seg" role="group" aria-label="Vista del tablero">${[['front','Frente'],['uni','Unilineal'],['cc','Cuadro de cargas']].map(([k,n])=>`<button data-act="tv" data-v="${k}" aria-pressed="${tv==k}">${n}</button>`).join('')}</div>`;
+ const link=pnNodes().length>1?`<label class="f" style="max-width:320px">Corresponde en el plano a<select id="pn_node">${pnNodes().map(n=>`<option value="${n.id}" ${g&&g.N==n?'selected':''}>${esc(n.l||NT[n.t].s)}</option>`).join('')}</select></label>`:'';
+ if(tv!='front'){V.innerHTML=head+(!g?`<p class="mut">Dibuja este tablero en el plano y únele puntos eléctricos para ver sus circuitos.</p>`:tv=='uni'?`<div class="board uni">${uniSVG(g)}</div><p class="mut sm">Se arma solo desde el frente del tablero y los circuitos del plano. El diferencial protege a los automáticos que están a su derecha en el mismo riel.</p>`:`<p class="mut sm">Cada cable que sale del tablero en el plano es un circuito. Elige qué automático lo protege; la revisión compara su amperaje con la corriente y con lo que soporta el cable.</p>${ccTable(g,1)}`)+link+'</div>';return}
+ V.innerHTML=`${head}
  <div class="two"><div><div class="board">${panelSVG(pn,msel,1)}</div>
- ${m?`<div class="selm"><b>${esc(M.n)} · ${esc(M.d)}</b>${pSel(FAM[m.t],m,'mp_')}<button class="chip" data-act="mmove" data-d="-1">← Mover</button><button class="chip" data-act="mmove" data-d="1">Mover →</button>${pn.rails.length>1?'<button class="chip" data-act="mrail">Otro riel</button>':''}<button class="chip" data-act="mdel">Quitar</button></div>`:`<p class="mut sm">${pn.rails.map((r,i)=>`Riel ${i+1}: ${used(r)} de ${pn.per} módulos`).join(' · ')}. Toca un módulo para cambiarlo, moverlo o quitarlo.</p>`}
+ ${m?`<div class="selm"><b>${esc(M.n)} · ${esc(M.d)}</b>${cv?`<span class="${cv.iss.some(i=>i.l=='err')?'err':'mut'}">Protege ${cv.code} ${esc(cv.name)} · ${nf(cv.W,0)} W · ${nf(cv.I,1)} A</span>`:''}${pSel(FAM[m.t],m,'mp_')}<button class="chip" data-act="mmove" data-d="-1">← Mover</button><button class="chip" data-act="mmove" data-d="1">Mover →</button>${pn.rails.length>1?'<button class="chip" data-act="mrail">Otro riel</button>':''}<button class="chip" data-act="mdel">Quitar</button></div>`:`<p class="mut sm">${pn.rails.map((r,i)=>`Riel ${i+1}: ${used(r)} de ${pn.per} módulos`).join(' · ')}. Toca un módulo para cambiarlo, moverlo o quitarlo.</p>`}
  <div class="acts"><button class="btn alt" data-act="dgnp" data-id="${pn.id}">${hasDg(pn)?'Diagnóstico del tablero ✓':'Diagnóstico del tablero'}</button></div></div>
  <div><div class="grid2"><label class="f">Nombre<input id="pn_name" value="${esc(pn.name)}"></label><label class="f">Rieles<select id="pn_rails">${opt(RAILS,pn.rails.length)}</select></label><label class="f">Módulos por riel<select id="pn_per">${opt(PERS,pn.per)}</select></label></div>
  <h3>Agregar al riel</h3><div class="chips">${pn.rails.map((r,i)=>`<button class="chip" aria-pressed="${i==ri}" data-act="rail" data-i="${i}">Riel ${i+1}</button>`).join('')}</div>
@@ -483,9 +641,10 @@ function matTable(t){let g='',s=`<table><thead><tr><th>Descripción</th><th clas
 function docPages(){const d=P.doc,t=totals(),cnt=k=>P.nodes.filter(n=>n.t==k).length,obs=checks().filter(c=>c.l!='ok');
  const head=f=>`<div class="dh"><div><b class="de">${esc(d.emp||'Tu empresa')}</b><small>${esc([d.tel,d.mail].filter(Boolean).join(' · '))}</small></div><div class="dr"><b>${f?'Presupuesto':esc(d.tit)}</b><small>${esc([f?'':d.cli,longDate(d.fecha)].filter(Boolean).join(' · '))}</small></div></div>`;
  const pages=[
- `${head(1)}<h1>${esc(d.tit)}</h1><div class="box"><div><div class="lab">Cliente</div>${esc(d.cli||'—')}</div><div><div class="lab">Dirección de la instalación</div>${esc(d.dir||'—')}</div></div><h4>Plano de puntos y recorridos</h4><div class="pl">${planDoc()}</div><div class="kp">${[['Enchufes',/^enc/],['Luces',/^(luz|apl|cint|emer)/],['Puntos de red',/^(rj|rj2|pc|imp|tel)$/],['WiFi',/^ap/],['Cámaras',/^(cam|camb|ptz)$/]].map(([n,k])=>`<div><b>${P.nodes.filter(x=>k.test(x.t)).length}</b>${n}</div>`).join('')}</div><p style="font-size:11px;color:#5b6570;margin-top:10px">Café, negro y gris fases; azul neutro; verde/amarillo tierra (IEC 60445); rojo y negro corriente continua; celeste red, morado coaxial, naranjo fibra. Largos con ${nf(P.baj,1)} m de bajada por extremo y ${nf(P.res,0)}% de reserva.</p>`,
+ `${head(1)}<h1>${esc(d.tit)}</h1><div class="box"><div><div class="lab">Cliente</div>${esc(d.cli||'—')}</div><div><div class="lab">Dirección de la instalación</div>${esc(d.dir||'—')}</div></div><h4>Plano de puntos y recorridos</h4><div class="pl">${planDoc()}</div><div class="kp">${[['Enchufes',/^enc/],['Luces',/^(luz|apl|cint|emer)/],['Puntos de red',/^(rj|rj2|pc|imp|tel)$/],['WiFi',/^ap/],['Cámaras',/^(cam|camb|ptz)$/]].map(([n,k])=>`<div><b>${P.nodes.filter(x=>k.test(x.t)).length}</b>${n}</div>`).join('')}</div><p style="font-size:11px;color:#5b6570;margin-top:10px">Simbología IEC 60617. Rayas en cada línea eléctrica: número de conductores; línea gruesa: alimentador; línea roja segmentada: corriente continua. C1, C2…: circuito del cuadro de cargas. Celeste red, morado coaxial, naranjo fibra. Largos con ${nf(P.baj,1)} m de bajada por extremo y ${nf(P.res,0)}% de reserva.</p>`,
  `${head()}<h4>Tableros eléctricos</h4><div class="figs">${P.panels.map(pn=>`<figure>${panelSVG(pn)}<figcaption>${esc(pn.name)} · ${pn.rails.length}×${pn.per} módulos</figcaption></figure>`).join('')||'<p>Sin tableros.</p>'}</div><h4>Racks de red</h4><div class="figs">${P.racks.map(rk=>`<figure style="max-width:330px">${rackSVG(rk)}<figcaption>${esc(rk.name)} · ${rk.size}U</figcaption></figure>`).join('')||'<p>Sin racks.</p>'}</div>`,
  `${head()}<h4>Materiales y mano de obra</h4>${matTable(t)}<div class="tt"><div><span>Materiales</span><b>${money(t.m)}</b></div><div><span>Mano de obra</span><b>${money(t.lab)}</b></div>${t.d?`<div><span>Descuento ${nf(P.dsc,0)}%</span><b>−${money(t.d)}</b></div>`:''}<div><span>Neto</span><b>${money(t.net)}</b></div><div><span>IVA ${nf(P.iva,0)}%</span><b>${money(t.iva)}</b></div><div class="T"><span>Total${t.miss?' parcial':''} · CLP</span><span>${money(t.tot)}</span></div>${t.miss?`<small class="pc" style="text-align:right;margin-top:4px">${t.miss} partidas pendientes de cotizar.</small>`:''}</div>${obs.length?`<h4>Observaciones técnicas</h4><ul>${obs.map(c=>`<li>${esc(c.t)}</li>`).join('')}</ul>`:''}<p style="font-size:11px;color:#5b6570;margin-top:14px">Validez de la oferta: 15 días desde la fecha del documento.</p>`];
+ for(const g of circuits().groups.filter(g=>g.pn).reverse())pages.splice(2,0,`${head()}<h4>${esc(g.pn.name)}: diagrama unilineal</h4><div class="uni">${uniSVG(g)}</div><h4>Cuadro de cargas</h4>${ccTable(g,0)}`);
  const F=diag();if(F.length)pages.splice(pages.length-1,0,`${head()}<h4>Diagnóstico y recomendaciones</h4><table><thead><tr><th>Riesgo</th><th>Elemento</th><th>Problema y qué hacer</th></tr></thead><tbody>${F.map(f=>`<tr><td style="color:${SEVC[f.s]};font-weight:800;white-space:nowrap">${SEVN[f.s]}</td><td>${esc(f.el)}</td><td><b>${esc(f.pr)}.</b> ${esc(f.f)}${f.x?`<small>Cambiar: ${esc(f.x)}</small>`:''}</td></tr>`).join('')}</tbody></table><p style="font-size:10px;color:#5b6570;margin-top:10px">Valores de referencia. Toda intervención debe hacerla un instalador autorizado según la norma vigente.</p>`);
  return pages.map((h,i)=>`<div class="pgw"><div class="pg">${h}<div class="pf"><span>${esc([d.emp,d.tel].filter(Boolean).join(' · '))}</span><span>Página ${i+1} de ${pages.length}</span></div></div></div>`).join('')}
 function vDoc(){V.innerHTML=`<div class="wrap narrow" style="padding-bottom:8px"><h2>Documento</h2><p class="mut">Así se verá el presupuesto al guardarlo o compartirlo.</p><div class="acts"><button class="btn" data-act="pdf">Guardar PDF</button><button class="btn alt" data-act="share">Compartir</button><button class="btn alt" data-act="xlsx">Excel (.xlsx)</button><button class="btn alt" data-act="copy">Copiar resumen</button><button class="btn alt" data-act="docz" id="docz" hidden>Ver tamaño real</button></div></div><div id="docs">${docPages()}</div>`;fitDocs()}
@@ -535,10 +694,11 @@ function clean(c){const ok=s=>typeof s=='string'&&/^[\w-]{1,40}$/.test(s),A=a=>A
  if(!c||!ok(c.id))return null;
  const dg=d=>{if(!d||typeof d!='object')return;const o={st:DST[d.st]!==undefined?d.st:'',age:Math.min(150,Math.max(0,N(d.age,0))),sy:A(d.sy).filter(k=>DSY[k]),m:{}};
   for(const k of Object.keys(DM))if(d.m&&d.m[k]!==''&&d.m[k]!=null&&Number.isFinite(+d.m[k]))o.m[k]=Math.max(0,+d.m[k]);return o.st||o.age||o.sy.length||Object.keys(o.m).length?o:undefined};
- const nodes=A(c.nodes).filter(n=>n&&ok(n.id)&&NT[n.t]).map(n=>{const o={id:n.id,t:n.t,x:Math.min(20000,Math.max(CELL,snap(N(n.x,CELL)))),y:Math.min(20000,Math.max(CELL,snap(N(n.y,CELL)))),l:S(n.l)};if(n.w!=null&&Number.isFinite(+n.w))o.w=Math.min(1e6,Math.max(0,+n.w));const d=dg(n.dg);if(d)o.dg=d;return o}),ids=new Set(nodes.map(n=>n.id));
+ const nodes=A(c.nodes).filter(n=>n&&ok(n.id)&&NT[n.t]).map(n=>{const o={id:n.id,t:n.t,x:Math.min(20000,Math.max(CELL,snap(N(n.x,CELL)))),y:Math.min(20000,Math.max(CELL,snap(N(n.y,CELL)))),l:S(n.l)};if(n.w!=null&&Number.isFinite(+n.w))o.w=Math.min(1e6,Math.max(0,+n.w));if(PNT.includes(n.t)&&ok(n.pn))o.pn=n.pn;const d=dg(n.dg);if(d)o.dg=d;return o}),ids=new Set(nodes.map(n=>n.id));
  const lines=(a,f)=>A(a).filter(x=>x&&ok(x.id)).map(f);
  const runs=A(c.runs).filter(r=>r&&ok(r.id)&&ids.has(r.a)&&ids.has(r.b)&&CAB[r.k]).map(r=>{const o={id:r.id,a:r.a,b:r.b,k:r.k,c:CAB[r.k][r.c]?r.c:CABDEF[r.k],s:0,o:r.o=='v'?'v':'h'};
   if(r.k=='e'){o.sy=SYS[r.sy]?r.sy:'mono';o.s=SECS.includes(+r.s)?+r.s:2.5;const mx=CE[o.c].max;if(mx&&o.s>mx)o.s=mx;if(o.sy=='dc')o.v=DCV.includes(+r.v)?+r.v:48}
+  if(r.k=='e'){if(ok(r.cb))o.cb=r.cb;if(['L1','L2','L3'].includes(r.ph))o.ph=r.ph;const cn=S(r.cn).trim().slice(0,40);if(cn)o.cn=cn}
   const d=dg(r.dg);if(d)o.dg=d;return o});
  const pr={};for(const[k,v]of Object.entries(c.pr&&typeof c.pr=='object'?c.pr:{})){const mk=k.startsWith('mod_')&&OLDMOD[k.slice(4)]?mi(OLDMOD[k.slice(4)]).key:k;if(ok(mk.replace(/\./g,'_'))&&+v>0)pr[mk]=+v}
  return{id:c.id,name:S(c.name)||'Proyecto',up:N(c.up,Date.now()),esc:N(c.esc,.5)>0?N(c.esc,.5):.5,baj:Math.max(0,N(c.baj,1.2)),res:Math.max(0,N(c.res,10)),nodes,runs,
@@ -561,6 +721,8 @@ const ACT={
  undo:()=>{if(!hist.length)return;fut.push(JSON.stringify(P));P=JSON.parse(hist.pop());touch();render()},
  redo:()=>{if(!fut.length)return;hist.push(JSON.stringify(P));P=JSON.parse(fut.pop());touch();render()},
  tool:b=>{tool=b.dataset.t;pend=null;if(tool!='sel')sel=null;render()},
+ tv:b=>{tv=b.dataset.v;render()},
+ gocc:b=>{const i=P.panels.findIndex(x=>x.id==b.dataset.p);if(i>=0)pi=i;tv='cc';view='tab';saveLocal();render()},
  grp:b=>{const g=TG.find(x=>x.k==b.dataset.g);if(!g)return;const ds=t=>{const N=NT[t];return[N.w?nf(N.w,0)+' W':'',N.poe?'PoE '+N.poe+' W':'',N.sy?SYS[N.sy].n:''].filter(Boolean).join(' · ')};
   sheet(g.n,`<div class="pal tp">${g.t.map(t=>`<button data-act="pick" data-t="${t}" aria-pressed="${tool==t}"><svg viewBox="-18 -18 36 36" aria-hidden="true">${glyph(t)}</svg><span>${esc(NT[t].n)}<small>${esc(ds(t))}</small></span></button>`).join('')}</div>`)},
  pick:b=>{const t=b.dataset.t,g=TG.find(x=>x.t.includes(t));if(g)gp[g.k]=t;tool=t;pend=null;sel=null;closeSheet();render()},
@@ -642,6 +804,9 @@ document.addEventListener('input',e=>{const el=e.target,v=el.value,ds=el.dataset
  if(id=='sg_txt'){try{v.trim()?localStorage.setItem('cablea.sug',v):localStorage.removeItem('cablea.sug')}catch(e){}return}});
 document.addEventListener('change',e=>{const el=e.target,id=el.id,v=el.value;
  if(id=='sec'){secPick=+v;return}
+ if(el.dataset.cb||el.dataset.ph||el.dataset.cn!==undefined){const r=P.runs.find(x=>x.id==(el.dataset.cb||el.dataset.ph||el.dataset.cn));if(!r)return;fsnap=null;
+  change(()=>{if(el.dataset.cb){const g=circuits().groups.find(g=>g.cs.some(c=>c.r==r));if(!g||!v)return;const mine=g.cs.find(c=>c.r==r),old=mine.cb?.m.id;for(const c of g.cs)if(c.cb)c.r.cb=c.cb.m.id;const o=g.cs.find(c=>c.r!=r&&c.cb?.m.id==v);if(o){if(old)o.r.cb=old;else delete o.r.cb}r.cb=v}else if(el.dataset.ph)r.ph=v;else{const t=v.trim().slice(0,40);if(t)r.cn=t;else delete r.cn}});return}
+ if(id=='pn_node'){const pn=curPanel();fsnap=null;change(()=>{for(const n of P.nodes)if(n.pn==pn.id)delete n.pn;const n=node(v);if(n)n.pn=pn.id});return}
  if(id.startsWith('rs_')){const r=P.runs.find(x=>x.id==sel);if(!r)return;fsnap=null;const k=id.slice(3);
   change(()=>{if(k=='sy'){r.sy=v;if(v=='dc'){r.v=r.v||48;if(!CE[r.c]?.dc)r.c='pv'}else{delete r.v;if(CE[r.c]?.dc)r.c='nya'}}else if(k=='v')r.v=+v;else if(k=='s')r.s=+v;else{r.c=v;const mx=r.k=='e'&&CE[v]?.max;if(mx&&r.s>mx)r.s=mx}});return}
  if(id=='nw'){const n=node(sel);if(!n)return;fsnap=null;const w=Math.min(1e6,Math.max(0,+v||0));change(()=>{n.w=w});return}
