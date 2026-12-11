@@ -1,6 +1,6 @@
 // Cambia este número cada vez que publiques cambios, para que el teléfono tome la versión nueva.
-const CACHE = 'cablea-v6';
-const APP = ['./', './index.html', './app.css?v=6', './app.js?v=6', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png'];
+const CACHE = 'cablea-v8';
+const APP = ['./', './index.html', './app.css?v=8', './app.js?v=8', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png'];
 // Librerías para el PDF y el Excel: se guardan al instalar para que funcionen sin conexión.
 const LIBS = [
   'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',
@@ -30,11 +30,21 @@ self.addEventListener('fetch', e => {
   const mismo = url.origin === location.origin;
   // Página y código propio: primero internet (siempre lo más nuevo); sin conexión, la última copia guardada.
   if (req.mode === 'navigate' || (mismo && /\.(js|css|webmanifest)$/.test(url.pathname))) {
-    const clave = req.mode === 'navigate' ? './index.html' : url.pathname + url.search;
+    const nav = req.mode === 'navigate';
+    const clave = nav ? './index.html' : url.pathname + url.search;
     // 'no-cache' pregunta siempre al servidor si hay versión nueva (GitHub Pages guarda los archivos 10 minutos).
-    e.respondWith(fetch(req.mode === 'navigate' ? req.url : req, { cache: 'no-cache' })
-      .then(res => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(clave, copy)); } return res; })
-      .catch(() => caches.match(clave).then(hit => hit || caches.match('./index.html'))));
+    // El archivo se descarga completo antes de entregarlo: si la conexión se corta a mitad, se usa la copia guardada.
+    const red = fetch(nav ? req.url : req, { cache: 'no-cache' }).then(async res => {
+      if (!res.ok) throw new Error(res.status);
+      const out = new Response(await res.blob(), { status: res.status, statusText: res.statusText, headers: res.headers });
+      caches.open(CACHE).then(c => c.put(clave, out.clone()));
+      return out;
+    });
+    red.catch(() => {});
+    // Con mala señal no se espera más de 5 segundos: se abre la copia guardada y la nueva queda para la próxima vez.
+    const espera = new Promise((_, no) => setTimeout(no, 5000));
+    e.respondWith(Promise.race([red, espera]).catch(async () =>
+      (await caches.match(clave)) || (nav && await caches.match('./index.html')) || red));
     return;
   }
   // Íconos, fuentes y librerías (versiones fijas): primero la copia guardada.

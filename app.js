@@ -256,7 +256,7 @@ function checks(p=P){const o=[],A=(l,t)=>o.push({l,t});
 function hdr(){const c=checks(),bad=c.filter(x=>x.l!='ok'),e=c.some(x=>x.l=='err');const b=$('#chkn');b.textContent=bad.length||'';b.className=e?'':'w';
  $('#pname').textContent=P.name+' · '+(stTxt||(P.sample?'Ejemplo':''));$('#undo').disabled=!hist.length;$('#redo').disabled=!fut.length;
  for(const t of document.querySelectorAll('#tabs button'))t.setAttribute('aria-current',t.dataset.v==view)}
-function render(){hdr();V.className='';({plan:vPlan,tab:vTab,rack:vRack,mat:vMat,pre:vPre,doc:vDoc}[view]||vPlan)()}
+function render(){hdr();V.className='';({plan:vPlan,tab:vTab,rack:vRack,mat:vMat,pre:vPre,doc:vDoc}[view]||vPlan)();fades()}
 
 const ICO={sel:`<path d="M-8 -13L9 2L1.5 3L6 11.5L2 13.5L-2.5 5L-8 10Z" fill="currentColor"/>`,cab:`<path d="M-12 11V-7H11" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round"/><circle cx="-12" cy="11" r="3.5" fill="currentColor"/><circle cx="11" cy="-7" r="3.5" fill="currentColor"/>`};
 function vPlan(){const old=$('#pz'),sx=old?.scrollLeft||0,sy=old?.scrollTop||0;V.className='v-plan';
@@ -365,11 +365,20 @@ let docFull=false;
 function fitDocs(){const box=$('#docs');if(!box)return;const fit=Math.min(1,(box.clientWidth-32)/794),s=docFull?1:fit,z=$('#docz');if(z){z.hidden=fit>.9;z.textContent=docFull?'Ajustar a la pantalla':'Ver tamaño real'}box.classList.toggle('full',docFull&&fit<1);for(const w of box.querySelectorAll('.pgw')){const pg=w.firstElementChild;pg.style.transform=`scale(${s})`;w.style.width=794*s+'px';w.style.height=pg.offsetHeight*s+'px'}}
 
 /* ---------- sheets ---------- */
-function sheet(title,html){const s=$('#sheet');s.innerHTML=`<div class="sh" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="shh"><h2>${esc(title)}</h2><button class="ib" data-act="close" aria-label="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>${html}</div>`;s.hidden=false;s.querySelector('.sh').focus?.()}
+function sheet(title,html){const s=$('#sheet');s.innerHTML=`<div class="sh" role="dialog" tabindex="-1" aria-modal="true" aria-label="${esc(title)}"><div class="shh"><h2>${esc(title)}</h2><button class="ib" data-act="close" aria-label="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>${html}</div>`;s.hidden=false;s.querySelector('.sh').focus?.()}
 const closeSheet=()=>{$('#sheet').hidden=true};
 function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),2800)}
 function menuSheet(){const list=[...(P.sample?[P]:[]),...projects.slice().sort((a,b)=>(b.up||0)-(a.up||0))];
- sheet('Proyectos',`<label class="f">Nombre del proyecto<input id="pj_name" value="${esc(P.name)}"></label><div class="acts"><button class="btn" data-act="newp">Nuevo proyecto</button><button class="btn alt" data-act="dup">Duplicar</button></div><h3>Tus proyectos</h3>${list.map(p=>`<button class="prj" data-act="open" data-id="${p.id}" aria-current="${p.id==P.id}"><b>${esc(p.name)}</b><small>${esc([p.doc?.cli,p.sample?'Ejemplo':new Date(p.up).toLocaleDateString('es-CL')].filter(Boolean).join(' · '))}</small></button>`).join('')}<h3>Respaldo</h3><p class="mut sm">Tus proyectos se guardan solo en este dispositivo. Descarga un respaldo para pasarlos a otro teléfono o computador.</p><div class="acts" style="margin-top:8px"><button class="btn alt" data-act="exp">Descargar respaldo</button><button class="btn alt" data-act="imp">Cargar respaldo</button></div>${bip?'<div class="acts"><button class="btn" data-act="install">Instalar la app</button></div>':''}<div class="acts"><button class="btn alt danger" data-act="delp">Eliminar este proyecto</button></div>`)}
+ sheet('Proyectos',`<label class="f">Nombre del proyecto<input id="pj_name" value="${esc(P.name)}"></label><div class="acts"><button class="btn" data-act="newp">Nuevo proyecto</button><button class="btn alt" data-act="dup">Duplicar</button></div><h3>Tus proyectos</h3>${list.map(p=>`<button class="prj" data-act="open" data-id="${p.id}" aria-current="${p.id==P.id}"><b>${esc(p.name)}</b><small>${esc([p.doc?.cli,p.sample?'Ejemplo':new Date(p.up).toLocaleDateString('es-CL')].filter(Boolean).join(' · '))}</small></button>`).join('')}<h3>Respaldo</h3><p class="mut sm">Tus proyectos se guardan solo en este dispositivo. Descarga un respaldo para pasarlos a otro teléfono o computador.</p><div class="acts" style="margin-top:8px"><button class="btn alt" data-act="exp">Descargar respaldo</button><button class="btn alt" data-act="imp">Cargar respaldo</button></div>${bip?'<div class="acts"><button class="btn" data-act="install">Instalar la app</button></div>':''}<h3>Mejorar Cablea</h3><p class="mut sm">¿Qué le falta a la app, qué no funciona o qué cambiarías? Cuéntalo y lo revisamos.</p><div class="acts" style="margin-top:8px"><button class="btn alt" data-act="sug">Enviar una sugerencia</button></div><div class="acts"><button class="btn alt danger" data-act="delp">Eliminar este proyecto</button></div>`)}
+/* ---------- sugerencias para mejorar la app ---------- */
+// Llegan como avisos (issues) al repositorio público de la app: no hace falta servidor ni datos de contacto en el código.
+const SUG_URL='https://github.com/TheRenadeus/cablea/issues/new';
+const VER=(()=>{try{return new URL(document.currentScript.src).searchParams.get('v')||''}catch(e){return''}})();
+const SUG_T=['Idea nueva','Algo no funciona','Se ve mal o confunde'],SUG_A=['Plano','Tableros','Racks','Cubicación','Presupuesto','Documento','Toda la app'];
+const sg={t:SUG_T[0],a:SUG_A[6]};
+function sugText(){const x=($('#sg_txt')?.value||'').trim(),ua=navigator.userAgent,os=['Android','iPhone','iPad','Windows','Mac OS','Linux'].find(k=>ua.includes(k))||'Otro',inst=matchMedia('(display-mode: standalone)').matches;
+ return{x,title:'Sugerencia: '+(x.split('\n')[0].slice(0,70)||sg.t),body:`**Tipo:** ${sg.t}\n**Parte de la app:** ${sg.a}\n\n${x}\n\n---\nCablea v${VER} · ${os} · pantalla ${innerWidth}×${innerHeight}${inst?' · app instalada':''}`}}
+function sugChips(k,list){return`<div class="chips" role="group">${list.map(v=>`<button class="chip" data-act="sgpick" data-k="${k}" data-v="${esc(v)}" aria-pressed="${sg[k]==v}">${esc(v)}</button>`).join('')}</div>`}
 let bip=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e});
 addEventListener('appinstalled',()=>{bip=null;toast('Cablea quedó instalada.')});
@@ -421,6 +430,11 @@ const ACT={
  redo:()=>{if(!fut.length)return;hist.push(JSON.stringify(P));P=JSON.parse(fut.pop());touch();render()},
  tool:b=>{tool=b.dataset.t;pend=null;if(tool!='sel')sel=null;render()},
  docz:()=>{docFull=!docFull;fitDocs()},
+ sug:()=>{sheet('Sugerencias',`<p class="mut sm">Tus ideas ayudan a decidir qué mejorar primero. No se envía nada de tus proyectos.</p><h3>¿Qué tipo de sugerencia es?</h3>${sugChips('t',SUG_T)}<h3>¿Sobre qué parte?</h3>${sugChips('a',SUG_A)}<label class="f mt">Tu sugerencia<textarea id="sg_txt" rows="5" maxlength="2000" placeholder="Ej.: poder dibujar los muros de la casa en el plano">${esc(localStorage.getItem('cablea.sug')||'')}</textarea></label><p class="mut sm">Al enviar se abre GitHub con tu sugerencia lista: presiona «Create» para mandarla (necesitas una cuenta gratis de GitHub). Si no tienes, cópiala y envíala por correo o WhatsApp.</p><div class="acts"><button class="btn" data-act="sgsend">Enviar por GitHub</button><button class="btn alt" data-act="sgcopy">Copiar texto</button></div>`);$('#sg_txt').focus()},
+ sgpick:b=>{sg[b.dataset.k]=b.dataset.v;for(const c of b.parentElement.children)c.setAttribute('aria-pressed',c==b)},
+ sgsend:()=>{const t=sugText();if(t.x.length<5){toast('Escribe tu sugerencia primero.');$('#sg_txt').focus();return}
+  const w=open(SUG_URL+'?title='+encodeURIComponent(t.title)+'&body='+encodeURIComponent(t.body),'_blank','noopener');toast(w===null?'Se abrió GitHub en otra pestaña: presiona «Create» para enviarla.':'Se abrió GitHub: presiona «Create» para enviarla.')},
+ sgcopy:async()=>{const t=sugText();if(t.x.length<5){toast('Escribe tu sugerencia primero.');return}try{await navigator.clipboard.writeText(t.title+'\n\n'+t.body.replace(/\*\*/g,''));toast('Sugerencia copiada.')}catch(e){toast('No se pudo copiar.')}},
  zin:()=>zoomMid(zoom*1.25),zout:()=>zoomMid(zoom/1.25),zfit:()=>{const pz=$('#pz'),xs=P.nodes.map(n=>n.x),ys=P.nodes.map(n=>n.y),cw=Math.max(400,Math.max(0,...xs)+80),ch=Math.max(300,Math.max(0,...ys)+80);zoom=Math.max(.35,Math.min(1.3,(pz.clientWidth-2)/cw,(pz.clientHeight-2)/ch));applyZoom();pz.scrollLeft=0;pz.scrollTop=0},
  pset:()=>sheet('Escala y largos',`<div class="grid2"><label class="f">Metros por cuadro<input id="ps_esc" type="number" step="0.05" min="0.05" value="${P.esc}"></label><label class="f">Bajada por extremo (m)<input id="ps_baj" type="number" step="0.1" min="0" value="${P.baj}"></label><label class="f">Reserva (%)<input id="ps_res" type="number" step="1" min="0" value="${P.res}"></label></div><p class="mut sm">Cada cable mide su recorrido en el plano más una bajada en cada extremo (del cielo a la caja) y la reserva.</p>`),
  delsel:()=>{const id=sel;sel=null;change(()=>{if(P.nodes.some(n=>n.id==id)){P.nodes=P.nodes.filter(n=>n.id!=id);P.runs=P.runs.filter(r=>r.a!=id&&r.b!=id)}else P.runs=P.runs.filter(r=>r.id!=id)})},
@@ -483,7 +497,8 @@ document.addEventListener('input',e=>{const el=e.target,v=el.value,ds=el.dataset
  if(id=='nl'){const n=node(sel);if(n){n.l=v;touch();drawPlan()}return}
  if(id=='pn_name'){curPanel().name=v;touch();return}
  if(id=='rk_name'){curRack().name=v;touch();return}
- if(id=='pj_name'){P.name=v;touch();return}});
+ if(id=='pj_name'){P.name=v;touch();return}
+ if(id=='sg_txt'){try{v.trim()?localStorage.setItem('cablea.sug',v):localStorage.removeItem('cablea.sug')}catch(e){}return}});
 document.addEventListener('change',e=>{const el=e.target,id=el.id,v=el.value;
  if(id=='sec'){secPick=+v;return}
  if(id=='pn_rails'){fsnap=null;const pn=curPanel(),n=+v;if(n>=pn.rails.length){change(()=>{while(pn.rails.length<n)pn.rails.push([])});return}
@@ -498,7 +513,11 @@ document.addEventListener('keydown',e=>{if(e.key=='Escape'&&!$('#sheet').hidden)
  if(e.target.matches('input,select,textarea'))return;
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=='z'){e.preventDefault();ACT[e.shiftKey?'redo':'undo']();return}
  if((e.key=='Delete'||e.key=='Backspace')&&view=='plan'&&sel){ACT.delsel()}});
-window.addEventListener('resize',()=>{if(view=='doc')fitDocs()});
+// Difumina el borde derecho de una barra que se desliza cuando quedan opciones fuera de la vista.
+function fade(el){if(el)el.classList.toggle('more',el.scrollWidth-el.clientWidth-el.scrollLeft>4)}
+const fades=()=>{fade($('#tabs'));fade($('.tools'))};
+document.addEventListener('scroll',e=>{if(e.target.matches?.('#tabs,.tools'))fade(e.target)},true);
+window.addEventListener('resize',()=>{if(view=='doc')fitDocs();fades()});
 
 /* ---------- boot ---------- */
 const loc=loadLocal();
