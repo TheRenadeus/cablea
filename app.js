@@ -139,9 +139,9 @@ function planSVG(o={}){let s='';
   if(r.k=='e')s+=`<polyline points="${d}" fill="none" stroke="${S?'#ffd84a':'#f2b880'}" stroke-width="${S?15:12}" stroke-linejoin="round" stroke-linecap="round"/>`+[['#d62828',-3],['#1d4ed8',0],['#16a34a',3]].map(([c,k])=>`<polyline points="${pl(off(pts,k))}" fill="none" stroke="${c}" stroke-width="1.7"/>`).join('');
   else if(r.k=='utp')s+=`<polyline points="${d}" fill="none" stroke="${S?'#ffd84a':'#bfc8d0'}" stroke-width="${S?13:10}" stroke-linejoin="round" stroke-linecap="round"/><polyline points="${d}" fill="none" stroke="#0e9fb3" stroke-width="2.6"/>`;
   else s+=`<polyline points="${d}" fill="none" stroke="${S?'#ffd84a':'#f6dcae'}" stroke-width="${S?13:10}" stroke-linejoin="round" stroke-linecap="round"/><polyline points="${d}" fill="none" stroke="#e08a00" stroke-width="2.4" stroke-dasharray="7 4"/>`;
-  const m=midpt(pts);s+=`<g transform="translate(${m.x},${m.y})"><rect x="-27" y="-9" width="54" height="18" rx="9" fill="#fff" stroke="#c9ced4"/><text y="4" text-anchor="middle" font-size="10" font-weight="700" fill="#101418">${nf(runLen(r),1)} m</text></g></g>`}
+  const m=midpt(pts);s+=`<g transform="translate(${m.x},${m.y})"><rect x="-29" y="-10" width="58" height="20" rx="10" fill="#fff" stroke="#c9ced4"/><text y="4.2" text-anchor="middle" font-size="11.5" font-weight="700" fill="#101418">${nf(runLen(r),1)} m</text></g></g>`}
  for(const n of P.nodes){const S=o.sel==n.id||o.pend==n.id;
-  s+=`<g data-n="${n.id}" class="nd" transform="translate(${n.x},${n.y})"><circle r="22" fill="${S?'#ffd84a':'transparent'}" opacity="${S?.6:1}"/>${glyph(n.t)}<text y="30" text-anchor="middle" font-size="10.5" font-weight="700" fill="#3a434c" paint-order="stroke" stroke="#f7f8f6" stroke-width="3">${esc(n.l||NT[n.t].s)}</text></g>`}
+  s+=`<g data-n="${n.id}" class="nd" transform="translate(${n.x},${n.y})"><circle r="22" fill="${S?'#ffd84a':'transparent'}" opacity="${S?.6:1}"/>${glyph(n.t)}<text y="32" text-anchor="middle" font-size="12.5" font-weight="700" fill="#3a434c" paint-order="stroke" stroke="#f7f8f6" stroke-width="3.5">${esc(n.l||NT[n.t].s)}</text></g>`}
  return s}
 function ruler(){return`<g transform="translate(24,${H-22})"><path d="M0 0h100M0 -5v10M100 -5v10" stroke="#5b6570" stroke-width="1.6"/><text x="50" y="-8" text-anchor="middle" font-size="11" fill="#5b6570">${nf(4*P.esc,1)} m</text></g>`}
 function planDoc(){if(!P.nodes.length)return'<p style="padding:20px">Sin puntos dibujados.</p>';
@@ -159,8 +159,8 @@ function modSVG(m,M,x,y,S){const w=M.w*MW-2,h=112,cx=x+1+w/2;
  else if(M.v=='spd')s+=`<rect x="${cx-17}" y="${y+44}" width="34" height="36" rx="3" fill="#dfe3e6" stroke="#9aa1a8"/><rect x="${cx-8}" y="${y+52}" width="16" height="10" fill="#35b85a"/><text x="${cx}" y="${y+75}" text-anchor="middle" font-size="8" font-weight="800" fill="#2b3036">SPD</text>`;
  else if(M.v=='pil')s+=`<circle cx="${cx}" cy="${y+60}" r="9" fill="#ff3b30" stroke="#a51d16" stroke-width="1.5"/><circle cx="${cx-3}" cy="${y+57}" r="2.5" fill="#ffb3ad"/>`;
  return s+'</g>'}
-function panelSVG(pn,ms){const pad=58,RH=176,iw=pn.per*MW,w=iw+pad*2+30,h=pn.rails.length*RH+50;
- let s=`<svg viewBox="0 0 ${w} ${h}" width="${w}" style="max-width:${w}px" font-family="Manrope,Arial,sans-serif"><rect x="2" y="2" width="${w-4}" height="${h-4}" rx="10" fill="#c3c8cd" stroke="#868e96" stroke-width="2"/><rect x="16" y="16" width="${w-32}" height="${h-32}" rx="6" fill="#e4e7ea" stroke="#aab1b8"/>`;
+function panelSVG(pn,ms,big){const pad=58,RH=176,iw=pn.per*MW,w=iw+pad*2+30,h=pn.rails.length*RH+50;
+ let s=`<svg viewBox="0 0 ${w} ${h}" width="${w}" style="max-width:${w}px${big?`;min-width:${Math.round(w*.9)}px`:''}" font-family="Manrope,Arial,sans-serif"><rect x="2" y="2" width="${w-4}" height="${h-4}" rx="10" fill="#c3c8cd" stroke="#868e96" stroke-width="2"/><rect x="16" y="16" width="${w-32}" height="${h-32}" rx="6" fill="#e4e7ea" stroke="#aab1b8"/>`;
  for(const[x,y]of[[9,9],[w-9,9],[9,h-9],[w-9,h-9]])s+=`<circle cx="${x}" cy="${y}" r="4" fill="#8e969e"/>`;
  const gx=pad+iw+18;s+=`<rect x="${gx}" y="40" width="12" height="${h-80}" rx="2" fill="#2f9e55"/>`;for(let y=56;y<h-46;y+=22)s+=`<circle cx="${gx+6}" cy="${y}" r="3.2" fill="#e8c547" stroke="#8a6d0f" stroke-width=".8"/>`;
  pn.rails.forEach((rail,i)=>{const y0=26+i*RH,my=y0+36,u=rail.reduce((a,m)=>a+MOD[m.t].w,0);
@@ -190,8 +190,8 @@ function itemSVG(I,x,y,w,h){const face={pp:'#2e343b',sw:'#1d2126',rtr:'#25303b',
   case'shelf':s+=`<path d="M${ix} ${y+h-5}H${ix+iw}" stroke="#8d949b" stroke-width="2"/>`;break;
   case'ups':s+=T('UPS 1500')+`<rect x="${ix+iw-90}" y="${cy-9}" width="46" height="18" rx="2" fill="#7fd0ff"/><circle cx="${ix+iw-28}" cy="${cy}" r="5" fill="#2a2f35" stroke="#59616a"/><circle cx="${ix+iw-12}" cy="${cy}" r="3" fill="#3ddc6a"/>`;break}
  return s}
-function rackSVG(rk,S){const U=26,top=28,w=380,h=rk.size*U+top*2,x=58,iw=w-116;
- let s=`<svg viewBox="0 0 ${w} ${h}" width="${w}" style="max-width:${w}px" font-family="Manrope,Arial,sans-serif"><rect x="8" y="2" width="${w-16}" height="${h-4}" rx="10" fill="#2b3037"/><rect x="26" y="${top-8}" width="${w-52}" height="${rk.size*U+16}" rx="4" fill="#121518"/>`;
+function rackSVG(rk,S,big){const U=26,top=28,w=380,h=rk.size*U+top*2,x=58,iw=w-116;
+ let s=`<svg viewBox="0 0 ${w} ${h}" width="${w}" style="max-width:${w}px${big?`;min-width:${Math.round(w*.84)}px`:''}" font-family="Manrope,Arial,sans-serif"><rect x="8" y="2" width="${w-16}" height="${h-4}" rx="10" fill="#2b3037"/><rect x="26" y="${top-8}" width="${w-52}" height="${rk.size*U+16}" rx="4" fill="#121518"/>`;
  for(const rx of[38,w-52]){s+=`<rect x="${rx}" y="${top-4}" width="14" height="${rk.size*U+8}" fill="#4b525a"/>`;for(let i=0;i<rk.size;i++)for(const k of[6,13,20])s+=`<rect x="${rx+4}" y="${top+i*U+k-2}" width="6" height="4" fill="#1a1d21"/>`}
  for(let i=0;i<rk.size;i++)s+=`<text x="18" y="${top+i*U+17}" font-size="9" fill="#9aa3ab" text-anchor="middle">${rk.size-i}</text>`;
  for(const it of rk.items){const I=RKI[it.t],y=top+(it.u-1)*U+1,ih=I.h*U-2;
@@ -258,14 +258,23 @@ function render(){hdr();V.className='';({plan:vPlan,tab:vTab,rack:vRack,mat:vMat
 const ICO={sel:`<path d="M-8 -13L9 2L1.5 3L6 11.5L2 13.5L-2.5 5L-8 10Z" fill="currentColor"/>`,cab:`<path d="M-12 11V-7H11" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round"/><circle cx="-12" cy="11" r="3.5" fill="currentColor"/><circle cx="11" cy="-7" r="3.5" fill="currentColor"/>`};
 function vPlan(){const old=$('#pz'),sx=old?.scrollLeft||0,sy=old?.scrollTop||0;V.className='v-plan';
  const tl=[['sel','Mover'],['cab','Cable'],...Object.keys(NT).map(k=>[k,NT[k].s])];
- V.innerHTML=`<div class="pbar"><span class="cnt">${P.nodes.length} puntos · ${P.runs.length} cables</span><button class="chip" data-act="pset">Escala ${nf(P.esc,2)} m</button><button class="ib" data-act="zout" aria-label="Alejar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 12h12"/></svg></button><button class="ib" data-act="zin" aria-label="Acercar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 12h12M12 6v12"/></svg></button></div>${P.sample?'<p class="note">Proyecto de ejemplo con precios de muestra. Edítalo o crea uno nuevo desde el menú.</p>':''}
+ V.innerHTML=`<div class="pbar"><span class="cnt">${P.nodes.length} puntos · ${P.runs.length} cables</span><button class="chip" data-act="pset">Escala ${nf(P.esc,2)} m</button><button class="chip" data-act="zfit" id="zpct" aria-label="Ver todo el plano">100%</button><button class="ib" data-act="zout" aria-label="Alejar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 12h12"/></svg></button><button class="ib" data-act="zin" aria-label="Acercar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 12h12M12 6v12"/></svg></button></div>${P.sample?'<p class="note">Proyecto de ejemplo con precios de muestra. Edítalo o crea uno nuevo desde el menú.</p>':''}
  <div class="pz" id="pz"><svg id="psvg" viewBox="0 0 ${W} ${H}" font-family="Manrope,Arial,sans-serif">${gridDefs('p')}${ruler()}<g id="pg"></g></svg></div>
  <div class="selbox" id="selbox"></div>
  <div class="tools scroll" role="toolbar" aria-label="Herramientas">${tl.map(([k,n],i)=>`${i==2?'<span class="sep"></span>':''}<button class="tool" data-act="tool" data-t="${k}" aria-pressed="${tool==k}"><svg viewBox="-18 -18 36 36">${ICO[k]||glyph(k)}</svg>${esc(n)}</button>${k=='cab'?`<select id="sec" aria-label="Sección de cables nuevos"><option value="0">Auto</option>${[1.5,2.5,4,6].map(s=>`<option value="${s}" ${secPick==s?'selected':''}>${secTxt(s)} mm²</option>`).join('')}</select>`:''}`).join('')}</div>`;
- const pz=$('#pz'),svg=$('#psvg');if(zoom==null)zoom=Math.max(.62,Math.min(1.3,(pz.clientWidth-2)/W));applyZoom();pz.scrollLeft=sx;pz.scrollTop=sy;
+ const pz=$('#pz'),svg=$('#psvg');if(zoom==null)zoom=pz.clientWidth<700?1:Math.max(.62,Math.min(1.3,(pz.clientWidth-2)/W));applyZoom();pz.scrollLeft=sx;pz.scrollTop=sy;
+ pz.addEventListener('touchstart',tstart,{passive:true});pz.addEventListener('touchmove',tmove,{passive:false});pz.addEventListener('touchend',tend);pz.addEventListener('touchcancel',tend);pz.addEventListener('wheel',wheel,{passive:false});
  drawPlan();selBox();
  svg.addEventListener('pointerdown',pdown);svg.addEventListener('pointermove',pmove);svg.addEventListener('pointerup',pup);svg.addEventListener('pointercancel',pup);svg.addEventListener('click',pclick)}
-function applyZoom(){const s=$('#psvg');if(s){s.style.width=W*zoom+'px';s.style.height=H*zoom+'px'}}
+function applyZoom(){const s=$('#psvg');if(s){s.style.width=W*zoom+'px';s.style.height=H*zoom+'px'}const z=$('#zpct');if(z)z.textContent=Math.round(zoom*100)+'%'}
+function zoomAt(nz,cx,cy){const pz=$('#pz');if(!pz)return;nz=Math.max(.35,Math.min(2.5,nz));const r=pz.getBoundingClientRect(),px=cx-r.left,py=cy-r.top,wx=(pz.scrollLeft+px)/zoom,wy=(pz.scrollTop+py)/zoom;zoom=nz;applyZoom();pz.scrollLeft=wx*zoom-px;pz.scrollTop=wy*zoom-py}
+function zoomMid(f){const r=$('#pz').getBoundingClientRect();zoomAt(f,r.left+r.width/2,r.top+r.height/2)}
+let pinch=null;
+const tdist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+function tstart(e){if(e.touches.length!=2)return;if(drag){const n=node(drag.id);if(n){n.x=drag.ox;n.y=drag.oy}drag=null;drawPlan()}pinch={d:tdist(e.touches)||1,z:zoom}}
+function tmove(e){if(!pinch||e.touches.length!=2)return;e.preventDefault();const t=e.touches;zoomAt(pinch.z*tdist(t)/pinch.d,(t[0].clientX+t[1].clientX)/2,(t[0].clientY+t[1].clientY)/2)}
+function tend(e){if(pinch&&e.touches.length<2){pinch=null;dragEnd=Date.now()}}
+function wheel(e){if(!e.ctrlKey)return;e.preventDefault();zoomAt(zoom*Math.exp(-e.deltaY*.01),e.clientX,e.clientY)}
 function drawPlan(){const g=$('#pg');if(g)g.innerHTML=planSVG({sel,pend})}
 function selBox(){const b=$('#selbox');if(!b)return;const n=node(sel),r=P.runs.find(x=>x.id==sel);let h='';
  if(tool=='cab')h=`<span class="mut">${pend?'Ahora toca el punto de destino.':'Toca el punto de origen y luego el de destino. Energía va al tablero; datos al rack.'}</span>`;
@@ -302,7 +311,7 @@ function vTab(){const pn=curPanel();
  if(!pn){V.innerHTML=`<div class="wrap"><h2>Tableros</h2><p class="mut">El proyecto no tiene tableros.</p><button class="btn" data-act="addpanel">Agregar tablero</button></div>`;return}
  if(ri>=pn.rails.length)ri=0;const rs=railOf(msel),m=rs&&pn.rails[rs[0]][rs[1]];
  V.innerHTML=`<div class="wrap"><div class="chips scroll">${P.panels.map((x,i)=>`<button class="chip" aria-pressed="${x==pn}" data-act="selpanel" data-i="${i}">${esc(x.name)}</button>`).join('')}<button class="chip" data-act="addpanel">+ Tablero</button></div>
- <div class="two"><div><div class="board">${panelSVG(pn,msel)}</div>
+ <div class="two"><div><div class="board">${panelSVG(pn,msel,1)}</div>
  ${m?`<div class="selm"><b>${esc(MOD[m.t].n)} · ${esc(MOD[m.t].d)}</b><button class="chip" data-act="mmove" data-d="-1">← Mover</button><button class="chip" data-act="mmove" data-d="1">Mover →</button>${pn.rails.length>1?'<button class="chip" data-act="mrail">Otro riel</button>':''}<button class="chip" data-act="mdel">Quitar</button></div>`:`<p class="mut sm">${pn.rails.map((r,i)=>`Riel ${i+1}: ${used(r)} de ${pn.per} módulos`).join(' · ')}. Toca un módulo para moverlo o quitarlo.</p>`}</div>
  <div><div class="grid2"><label class="f">Nombre<input id="pn_name" value="${esc(pn.name)}"></label><label class="f">Rieles<select id="pn_rails">${[1,2,3,4].map(n=>`<option ${n==pn.rails.length?'selected':''}>${n}</option>`).join('')}</select></label><label class="f">Módulos por riel<select id="pn_per">${[12,18,24].map(n=>`<option ${n==pn.per?'selected':''}>${n}</option>`).join('')}</select></label></div>
  <h3>Agregar al riel</h3><div class="chips">${pn.rails.map((r,i)=>`<button class="chip" aria-pressed="${i==ri}" data-act="rail" data-i="${i}">Riel ${i+1}</button>`).join('')}</div>
@@ -312,7 +321,7 @@ function vRack(){const rk=curRack();
  if(!rk){V.innerHTML=`<div class="wrap"><h2>Racks</h2><p class="mut">El proyecto no tiene racks.</p><button class="btn" data-act="addrack">Agregar rack</button></div>`;return}
  const it=rk.items.find(x=>x.id==isel),occ=rk.items.reduce((a,x)=>a+RKI[x.t].h,0);
  V.innerHTML=`<div class="wrap"><div class="chips scroll">${P.racks.map((x,i)=>`<button class="chip" aria-pressed="${x==rk}" data-act="selrack" data-i="${i}">${esc(x.name)}</button>`).join('')}<button class="chip" data-act="addrack">+ Rack</button></div>
- <div class="two"><div><div class="board">${rackSVG(rk,isel)}</div>
+ <div class="two"><div><div class="board">${rackSVG(rk,isel,1)}</div>
  ${it?`<div class="selm"><b>${esc(RKI[it.t].n)} · U${rk.size-it.u-RKI[it.t].h+2}</b><button class="chip" data-act="imove" data-d="-1">↑ Subir</button><button class="chip" data-act="imove" data-d="1">↓ Bajar</button><button class="chip" data-act="idel">Quitar</button></div>`:`<p class="mut sm">${occ} de ${rk.size}U ocupadas. Toca un equipo para moverlo o quitarlo.</p>`}</div>
  <div><div class="grid2"><label class="f">Nombre<input id="rk_name" value="${esc(rk.name)}"></label><label class="f">Altura<select id="rk_size">${[6,9,12,18,24,42].map(n=>`<option value="${n}" ${n==rk.size?'selected':''}>${n}U</option>`).join('')}</select></label></div>
  <h3>Agregar equipo</h3><div class="pal rk">${Object.entries(RKI).map(([k,I])=>`<button data-act="additem" data-t="${k}">${miniItem(k)}<span>${esc(I.n)}<small>${I.h}U</small></span></button>`).join('')}</div>
@@ -405,7 +414,7 @@ const ACT={
  undo:()=>{if(!hist.length)return;fut.push(JSON.stringify(P));P=JSON.parse(hist.pop());touch();render()},
  redo:()=>{if(!fut.length)return;hist.push(JSON.stringify(P));P=JSON.parse(fut.pop());touch();render()},
  tool:b=>{tool=b.dataset.t;pend=null;if(tool!='sel')sel=null;render()},
- zin:()=>{zoom=Math.min(2.5,zoom*1.25);applyZoom()},zout:()=>{zoom=Math.max(.35,zoom/1.25);applyZoom()},
+ zin:()=>zoomMid(zoom*1.25),zout:()=>zoomMid(zoom/1.25),zfit:()=>{const pz=$('#pz');zoom=Math.max(.35,Math.min(1.3,(pz.clientWidth-2)/W));applyZoom();pz.scrollLeft=0;pz.scrollTop=0},
  pset:()=>sheet('Escala y largos',`<div class="grid2"><label class="f">Metros por cuadro<input id="ps_esc" type="number" step="0.05" min="0.05" value="${P.esc}"></label><label class="f">Bajada por extremo (m)<input id="ps_baj" type="number" step="0.1" min="0" value="${P.baj}"></label><label class="f">Reserva (%)<input id="ps_res" type="number" step="1" min="0" value="${P.res}"></label></div><p class="mut sm">Cada cable mide su recorrido en el plano más una bajada en cada extremo (del cielo a la caja) y la reserva.</p>`),
  delsel:()=>{const id=sel;sel=null;change(()=>{if(P.nodes.some(n=>n.id==id)){P.nodes=P.nodes.filter(n=>n.id!=id);P.runs=P.runs.filter(r=>r.a!=id&&r.b!=id)}else P.runs=P.runs.filter(r=>r.id!=id)})},
  flip:()=>{const r=P.runs.find(x=>x.id==sel);if(r)change(()=>{r.o=r.o=='v'?'h':'v'})},

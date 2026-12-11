@@ -25,8 +25,8 @@ main.v-plan{overflow:hidden}
 .scroll{overflow-x:auto;scrollbar-width:none}
 .scroll::-webkit-scrollbar{display:none}
 .pbar{display:flex;align-items:center;gap:8px;padding:8px 16px;flex-wrap:wrap}
-.pbar .cnt{flex:1;font-size:14px;color:var(--mut);white-space:nowrap}
-.pz{flex:1;overflow:auto;background:var(--paper);border-block:1px solid var(--line)}
+.pbar .cnt{flex:1;font-size:14px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pz{flex:1;overflow:auto;touch-action:pan-x pan-y;overscroll-behavior:contain;background:var(--paper);border-block:1px solid var(--line)}
 .pz svg{display:block}
 .nd,.run,.mod,.rit{cursor:pointer}
 .nd{touch-action:none}
@@ -62,8 +62,9 @@ label.f input,label.f select{color:var(--ink);font-weight:600}
 .mt{margin-top:18px}
 .two{display:grid;grid-template-columns:minmax(0,1fr);gap:22px;align-items:start}
 @media(min-width:920px){.two{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}}
-.board{background:var(--paper);border-radius:14px;padding:14px;display:flex;justify-content:center;overflow:auto;border:1px solid var(--line)}
-.board svg{width:100%;height:auto}
+.board{background:var(--paper);border-radius:14px;padding:14px;overflow:auto;border:1px solid var(--line)}
+@media(max-width:600px){.board{padding:8px;margin-inline:-6px}}
+.board svg{display:block;width:100%;height:auto;margin:0 auto}
 .selm{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;padding:12px;border-radius:12px;background:var(--soft)}
 .selm b{flex-basis:100%}
 .pal{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,160px),1fr));gap:8px}
