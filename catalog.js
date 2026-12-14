@@ -29,7 +29,8 @@ const AWG={0.75:'18',1:'17',1.5:'16',2.5:'14',4:'12',6:'10',10:'8',16:'6',25:'4'
 // Cobre, aislación 70 °C, en ducto, dos conductores cargados (A). Referencial.
 const IZ={0.75:6,1:10,1.5:15,2.5:20,4:25,6:33,10:45,16:61,25:83,35:103,50:132,70:164,95:197,120:235,150:263,185:300,240:351};
 const RHO_CU=.021,RHO_AL=.034; // Ω·mm²/m a temperatura de trabajo
-const tierraDe=s=>s<=16?s:s<=35?16:SECS.find(x=>x>=s/2)||s;
+// Conductor de protección en cobre, anexo 6.7 del RIC 06.
+const tierraDe=s=>s<=25?s:s<=50?25:SECS.find(x=>x>=s/2)||s;
 
 /* ---------- tipos de cable ---------- */
 const CE={ // energía (corriente alterna y continua)
@@ -292,3 +293,24 @@ const DM={
  tc:{n:'Temperatura medida',u:'°C',o:'nrp'}
 };
 const DST={'':'Sin revisar',ok:'Bueno',reg:'Regular',mal:'Malo'};
+
+/* ---------- empalmes, demanda y puesta a tierra (pliegos RIC de la SEC) ---------- */
+// Empalmes normalizados, anexo 1.3 del RIC 01: [automático A, potencia a contratar kW, potencia máxima kVA].
+const EMPM=[[6,1,1.3],[10,2,2.2],[16,3,3.5],[20,4,4.4],[25,5,5.5],[30,6,6.6],[32,6.5,7],[35,7,7.7],[40,8,8.8],[50,10,11],[63,13,13.8]];
+const EMPT=[[6,3.6,3.95],[10,6,6.58],[16,9.7,10.53],[20,12,13.16],[25,15,16.45],[30,18,19.75],[32,19,21.06],[35,21,23.04],[40,24,26.33],[50,30,32.91],[63,38,41.47],[80,48,52.65],[90,55,59.24],[100,61,65.82],[125,76,82.27],[150,91,98.7],[160,97,105.31],[200,122,131.64],[225,137,148.1],[250,153,164.54],[320,195,210.62],[350,214,230.4],[400,244,263.27],[450,275,296.2],[500,306,329.09],[630,385,414.65],[800,489,526.54],[1000,612,658.18]];
+// Código del empalme hasta a amperes: r aéreo, s subterráneo.
+const ETM=[{a:25,r:'A-6',s:'S-6'},{a:40,r:'A-9',s:'S-9'},{a:63,r:'A-16',s:'S-16'}];
+const ETT=[{a:40,r:'A-16, AR-18, A-27 o AR-27',s:'S-18, SR-18, S-27 o SR-27'},{a:63,r:'AR-48',s:'SR-48'},{a:100,r:'AR-75',s:'SR-75'},{a:125,r:'AR-100',s:'SR-100'},{a:450,r:'AR-150 a AR-350',s:'SR-150 a SR-350'},{a:1000,r:'AR-750',s:'SR-750'}];
+// Factores de demanda de alumbrado, tabla 3.1 del RIC 03: [hasta kW, factor].
+const FDEM={casa:{n:'Casa habitación',f:[[3,1],[120,.35],[1e9,.25]]},com:{n:'Local comercial u oficina',f:[[50,1],[1e9,.8]]},bod:{n:'Bodega',f:[[12.5,1],[1e9,.5]]},hot:{n:'Hotel o motel',f:[[20,.5],[100,.4],[1e9,.3]]},hos:{n:'Hospital',f:[[50,.4],[1e9,.2]]},sc:{n:'Servicios comunes',f:[[1e9,1]]},otro:{n:'Otro tipo',f:[[1e9,1]]}};
+const ENCG=['enc1','enc','enc3','encu','encx']; // enchufes de uso general: se suman al alumbrado
+// Resistividad en Ω·m: valores medios (tabla 6.3 del RIC 06) o el extremo alto del rango (tabla 6.2), para no subestimar.
+const SUELO={fer:{n:'Cultivable, fértil y húmedo',r:50},limo:{n:'Limo',r:100},hum:{n:'Humus',r:150},arcc:{n:'Arcilla compacta',r:200},piz:{n:'Pizarra o caliza blanda',r:300},aarc:{n:'Arena arcillosa',r:500},ter:{n:'Terraplén poco fértil',r:500},gra:{n:'Granito muy alterado',r:600},are:{n:'Arena silícea o suelo pedregoso',r:3000},med:{n:'Medida en terreno'}};
+const SUPD={dst:'casa',fv:'',acm:'A',fd:100,el:'pica',ter:'arcc',rho:200,L:1.5,dia:'58',n:null,ma:4,mb:4,md:1,hl:10,mej:0,esq:'tn',hum:0,e:0,t:0};
+// Límites de cada dato numérico del cálculo.
+const SUPN={fd:[10,100],rho:[1,20000],n:[1,20],ma:[1,200],mb:[1,200],md:[.5,20],hl:[1,500],mej:[0,80]};
+function supClean(o){if(!o||typeof o!='object')return;const r={},pick=(k,L)=>{if(L.includes(o[k]))r[k]=o[k]};
+ pick('dst',Object.keys(FDEM));pick('fv',['','mono','tri']);pick('acm',['A','S']);pick('el',['pica','malla','hor']);pick('ter',Object.keys(SUELO));pick('esq',['tn','tt']);pick('dia',['58','34']);
+ if([1.5,2.4,3].includes(+o.L))r.L=+o.L;for(const k of['hum','e','t'])if(+o[k])r[k]=1;
+ for(const[k,[a,b]]of Object.entries(SUPN))if(o[k]!=null&&o[k]!==''&&Number.isFinite(+o[k])){const v=Math.min(b,Math.max(a,+o[k]));r[k]=k=='n'?Math.round(v):v}
+ return Object.keys(r).length?r:undefined}

@@ -265,3 +265,21 @@ table.cct{border-collapse:collapse;width:100%;font-size:13px;min-width:860px}
 .board.uni svg{max-width:none!important;width:auto;min-width:100%}
 .pg .uni svg{width:100%;height:auto}
 .pg table.cct{min-width:0;font-size:8.5px}.pg .cct th,.pg .cct td{padding:3px 4px;white-space:normal}.pg .tscroll{border:0;overflow:visible}
+/* v12: empalme y puesta a tierra */
+.supv{max-width:860px}
+.supv h3{margin-top:6px}.supv h3.mt2{margin-top:34px;padding-top:22px;border-top:1px solid var(--line)}
+.kp2 i{font-style:normal;font-size:15px;font-weight:700}
+.ctb{border-collapse:collapse;width:100%;font-size:14px;margin:6px 0}
+.ctb td{padding:8px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+.ctb td.n{text-align:right;font-weight:800;font-variant-numeric:tabular-nums;min-width:96px}
+.ctb small{display:block;color:var(--mut);font-size:12.5px;line-height:1.35;margin-top:2px}
+.ck2{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:14px;font-weight:600;cursor:pointer}
+.ck2 input{width:20px;height:20px;min-height:0;flex:none}
+.seg button{flex:none}
+@media(max-width:559px){.seg{display:grid;grid-template-columns:1fr 1fr}.seg button{padding:8px 6px;font-size:14px}}
+.ccis li.ok{color:var(--mut)}
+.pg .ctb{font-size:12px}
+.pg .ctb td{padding:5px 4px}
+.pg .ctb small{display:inline;margin:0 0 0 8px;font-size:10.5px}
+.pg .uni.ptd svg{width:430px}
+.pg .ccis{font-size:12px}

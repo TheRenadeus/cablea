@@ -70,6 +70,7 @@ function sample(){
  p.racks=[{id:uid(),name:'Rack 1',size:9,items:[{id:uid(),t:'ont',u:1},{id:uid(),t:'pp24',u:2},{id:uid(),t:'org',u:3},{id:uid(),t:'sw24p',u:4},{id:uid(),t:'rtr',u:5},{id:uid(),t:'pdu',u:9}]}];
  p.pr={'cf2.5':420,'cn2.5':420,'ct2.5':420,'cf1.5':290,'cn1.5':290,'ct1.5':290,pvc20:650,pvcd25:780,utp:720,it_pp24:39900,it_sw24p:289000,enc:4900,luz:3900};
  Object.assign(p.pr,{[K('mcb')]:6900,[K('mcb',{a:10})]:6500,[K('rcd')]:24900});
+ p.sup={e:1,t:1,ter:'arcc',rho:200};Object.assign(p.pr,{'bar-58-1.5':8900,camt:12900,'conb-58':2900,cud16:3900});
  p.lab=[{id:uid(),n:'Instalación eléctrica y canalización',p:380000},{id:uid(),n:'Cableado estructurado y certificación',p:220000}];
  return p}
 
@@ -304,10 +305,10 @@ function cName(ts){const L=ts.filter(isLight).length,O=ts.filter(isOut).length,E
  if(E.length==1&&!L&&!O)return NT[E[0]].s;if(L&&!O&&!E.length)return'Alumbrado';if(O&&!L&&!E.length)return'Enchufes';if(E.length&&!L&&!O)return'Equipos';return'Alumbrado y enchufes'}
 function polesOk(c,m){const p=m.p||'1P';if(c.sy=='dc')return m.t=='dcb'||m.t=='fus'&&m.tp=='gPV';if(m.t=='dcb')return false;return SYS[c.sy]?.ph==3?/^[34]/.test(p):!/^[34]/.test(p)}
 let CCK=null,CCV=null;
-function circuits(p=P){const key=JSON.stringify([p.nodes,p.runs,p.panels,p.esc,p.baj,p.res]);if(p==P&&CCK==key)return CCV;
+function circuits(p=P){const key=JSON.stringify([p.nodes,p.runs,p.panels,p.esc,p.baj,p.res,p.sup]);if(p==P&&CCK==key)return CCV;
  const EL=elec(p),{byN}=pmap(p),groups=[],runC={};
  for(const N of pnNodes(p)){const pn=byN[N.id]||null,feed=EL.par[N.id];
-  const cs=p.runs.filter(r=>r.k=='e'&&(r.a==N.id||r.b==N.id)&&r!=feed).map(r=>{const oid=r.a==N.id?r.b:r.a,o=nodeIn(p,oid);if(!o||SRC.includes(o.t))return null;
+  const cs=p.runs.filter(r=>r.k=='e'&&(r.a==N.id||r.b==N.id)&&r!=feed).map(r=>{const oid=r.a==N.id?r.b:r.a,o=nodeIn(p,oid);if(!o||SRC.includes(o.t)||o.t=='pat')return null;
    const ids=[],seen=new Set([N.id]),st=[oid];while(st.length){const id=st.pop();if(seen.has(id))continue;seen.add(id);ids.push(id);if(PNT.includes(nodeIn(p,id)?.t))continue;for(const k of EL.kids[id]||[])st.push(k)}
    const rs=[r,...ids.slice(1).map(id=>EL.par[id]).filter(x=>x&&x!=r)],ts=ids.map(id=>nodeIn(p,id).t),x=EL.run[r.id];
    const iz=Math.min(...rs.map(q=>EL.run[q.id]?.iz||99)),thin=rs.reduce((a,q)=>(+q.s||2.5)<(+a.s||2.5)?q:a,r);
@@ -332,7 +333,8 @@ function circuits(p=P){const key=JSON.stringify([p.nodes,p.runs,p.panels,p.esc,p
    if(c.O&&c.ts.some(isLight))A('warn','Mezcla alumbrado y enchufes: lo usual es separarlos en circuitos distintos.');
    if(c.vd>5)A('err',`Caída de tensión de ${nf(c.vd,1)} % (máximo 5 %).`);else if(c.vd>3)A('warn',`Caída de tensión de ${nf(c.vd,1)} %.`)}
   const W=cs.reduce((a,c)=>a+c.W,0),V=tri?380:220,I=tri?W/(Math.sqrt(3)*V*PF):W/(V*PF),g={N,pn,cs,feed,tri,ph,W,I,gen,all:L,free:L.filter(x=>!taken.has(x.m.id)),iss:[]};
-  if(gen&&I>gen.a)g.iss.push({l:'warn',t:`La potencia instalada (${nf(I,1)} A) supera el automático general de ${nfx(gen.a)} A: revisa la simultaneidad de uso o el empalme.`});
+  const pf=feed&&nodeIn(p,feed.a==N.id?feed.b:feed.a),dm=pf&&SRC.includes(pf.t)?demand(p):null,Id=dm&&dm.inst?I*Math.min(1,dm.D/dm.inst):I;
+  if(gen&&Id>gen.a)g.iss.push({l:'warn',t:`La demanda (${nf(Id,1)} A) supera el automático general de ${nfx(gen.a)} A: revisa el empalme.`});
   if(tri&&cs.length>2){const v=Object.values(ph),mx=Math.max(...v);if(mx&&(mx-Math.min(...v))/mx>.25)g.iss.push({l:'warn',t:`Fases desbalanceadas: L1 ${nf(ph.L1,0)} W, L2 ${nf(ph.L2,0)} W, L3 ${nf(ph.L3,0)} W.`})}
   if(!pn)g.iss.push({l:'warn',t:'Este tablero del plano no tiene tablero en la pestaña Tableros.'});
   groups.push(g)}
@@ -388,16 +390,130 @@ function uniSVG(g){const pn=g.pn,K='#15191d',F="font-family=\"Manrope,Arial,sans
     const nm=c.name.length>14?[c.name.slice(0,c.name.lastIndexOf(' ',14)>4?c.name.lastIndexOf(' ',14):14),c.name.slice(c.name.lastIndexOf(' ',14)>4?c.name.lastIndexOf(' ',14)+1:14)]:[c.name,''];
     s+=T(x,yl+78,nm[0].slice(0,16),'text-anchor="middle" font-size="9"')+T(x,yl+90,nm[1].slice(0,16),'text-anchor="middle" font-size="9"')+T(x,yl+104,condTxt(c.sy,c.r.s,c.r.c).replace(/ \S+$/,''),'text-anchor="middle" font-size="8.5"')+T(x,yl+117,nf(c.W,0)+' W · '+nf(c.I,1)+' A','text-anchor="middle" font-size="8.5"')+T(x,yl+130,'ΔV '+nf(c.vd,1)+' %','text-anchor="middle" font-size="8.5" fill="#5b6570"')+(c.ph?T(x,yl+143,c.ph,'text-anchor="middle" font-size="8.5" font-weight="700"'):'')}
    else s+=T(x,yl+64,'Reserva','text-anchor="middle" font-size="9" fill="#5b6570"')}}
+ const sp=P.sup||{};if(sp.e&&src&&['med','med3'].includes(src.t)){const E=empCalc();if(E.row)s+=T(xm+24,17,`Empalme ${E.row[0]} A · ${nfx(E.row[1])} kW`,'font-weight="700"')}
+ if(sp.t&&fd&&SRC.includes(src?.t)){const Q=patCalc(),y=HB+62;s+=`<path d="M${xm} ${HB}V${y}" stroke="#16a34a" stroke-width="1.8" stroke-dasharray="5 3"/><path d="M${xm-14} ${y}h28M${xm-9} ${y+5}h18M${xm-4} ${y+10}h8" stroke="#16a34a" stroke-width="2"/>`+T(xm,y+26,'Puesta a tierra','text-anchor="middle" font-weight="700"')+T(xm,y+38,`${nf(Q.R,0)} Ω · Cu ${secTxt(Q.sT)} mm²`,'text-anchor="middle"')}
  s+=T(8,H-10,'Simbología IEC 60617. Rayas en la línea: número de conductores.','font-size="8.5" fill="#5b6570"');
  return s+'</svg>'}
+
+/* ---------- empalme según potencia y puesta a tierra ---------- */
+const supOf=(p=P)=>({...SUPD,...(p.sup||{})});
+const NOCAR=['pv','bat','eol','inv','mppt','cdc','gen','medb'];
+const kw=(x,d=2)=>nf(x,d)+' kW';
+// Potencia instalada y demanda: los tramos de la tabla 3.1 (RIC 03) van sobre alumbrado y enchufes de uso general; el resto, con el factor que defina el proyecto.
+function demand(p=P){const S=supOf(p),con=new Set(p.runs.filter(r=>r.k=='e').flatMap(r=>[r.a,r.b]));let al=0,ot=0,sin=0;
+ for(const n of p.nodes){const w=nodeW(n);if(!w||NOCAR.includes(n.t))continue;if(!con.has(n.id)){sin++;continue}
+  if(isLight(n.t)||ENCG.includes(n.t))al+=w/1000;else ot+=w/1000}
+ const st=[];let prev=0,dal=0;for(const[to,f]of(FDEM[S.dst]||FDEM.otro).f){const q=Math.min(al,to)-prev;if(q<=0)break;st.push([q,f]);dal+=q*f;prev=to}
+ const dot=ot*S.fd/100;return{S,al,ot,sin,inst:al+ot,st,dal,dot,D:dal+dot}}
+// El tablero principal es el que cuelga del empalme.
+function mainFeed(p,EL){const L=pnNodes(p).map(N=>{const r=EL.par[N.id],s=r&&nodeIn(p,r.a==N.id?r.b:r.a);return{N,r:s&&SRC.includes(s.t)?r:null,src:s}});return L.find(x=>x.r)||L.find(x=>x.N.t=='tab')||L[0]||{}}
+const genOmni=g=>!!g&&/^(1P\+N|2P|3P\+N|4P)$/.test(g.p||'');
+function empCalc(p=P){const M=demand(p),{S,D,inst}=M,EL=elec(p),iss=[],A=(l,t)=>iss.push({l,t}),{N,r:feed}=mainFeed(p,EL),pn=N&&pmap(p).byN[N.id],gen=pn&&pnGen(pn);
+ const c3=p.runs.some(r=>r.k=='e'&&SYS[r.sy]?.ac&&SYS[r.sy].ph>=2&&r!=feed),mx=EMPM[EMPM.length-1][1];
+ const tri=S.fv=='tri'||S.fv!='mono'&&(c3||D>mx),T=tri?EMPT:EMPM,min=S.dst=='casa'?25:0;
+ const row=D>0?T.find(x=>x[1]>=D-1e-6&&x[0]>=min)||null:null,I=D*1000/(tri?Math.sqrt(3)*380*PF:220*PF);
+ const ty=row&&(tri?ETT:ETM).find(x=>row[0]<=x.a),typ=ty?ty[S.acm=='S'?'s':'r']:'';
+ const r0=feed||{a:'',b:'',c:'nya'},cab=CE[r0.c]&&!CE[r0.c].max&&!CE[r0.c].dc?r0.c:'nya',sy=tri?'tri':'mono';
+ const calc=s=>runCalc({...r0,c:cab,sy,s},D*1000,p),sug=row&&SECS.find(s=>{if(s<4)return false;const x=calc(s);return x.iz>=row[0]-.5&&x.dvp<=3})||null;
+ const fx=sug&&calc(sug),now=feed&&runCalc({...feed,sy},D*1000,p),src=feed&&nodeIn(p,feed.a==N.id?feed.b:feed.a);
+ if(!D)A('warn','Dibuja cargas unidas a un tablero para calcular la demanda.');
+ else if(!row)A('err',S.fv=='mono'?`La demanda de ${kw(D)} no cabe en un empalme monofásico (máximo ${mx} kW): usa uno trifásico.`:`La demanda de ${kw(D)} supera los empalmes normalizados de baja tensión: corresponde un estudio en media tensión.`);
+ if(S.fv=='mono'&&c3)A('err','Hay circuitos bifásicos o trifásicos: necesitan un empalme trifásico.');
+ if(row&&row[1]>inst+1e-6&&!(min&&row[0]==min))A('warn',`El empalme de ${nfx(row[1])} kW queda sobre la potencia instalada (${kw(inst)}). El RIC 01 (5.3) pide que no la supere: declara la ampliación prevista o consulta a la distribuidora.`);
+ if(M.sin)A('warn',`${M.sin} punto${M.sin>1?'s':''} con potencia sin cable eléctrico: no se contaron.`);
+ if(row&&!feed)A('warn','Une el empalme con el tablero en el plano para revisar el alimentador y su caída de tensión.');
+ if(row&&feed){
+  if(['med','med3'].includes(src.t)&&(src.t=='med3')!=tri)A('err',`En el plano hay un empalme ${src.t=='med3'?'trifásico':'monofásico'} y corresponde uno ${tri?'trifásico':'monofásico'}.`);
+  if(feed.s<4)A('err',`El alimentador es de ${secTxt(feed.s)} mm²: el mínimo es 4 mm² (RIC 03, 5.1.2).`);
+  if(now.iz<row[0]-.5)A('err',`El alimentador de ${secTxt(feed.s)} mm² soporta ${nf(now.iz,0)} A y el empalme es de ${row[0]} A: sube a ${sug?secTxt(sug)+' mm²':'una sección mayor'}.`);
+  if(now.dvp>3)A('err',`El alimentador cae ${nf(now.dvp,1)} %: el máximo es 3 % (RIC 03, 5.1.3).`)}
+ if(row&&gen){
+  if(gen.a>row[0])A('warn',`El automático general (${nfx(gen.a)} A) es mayor que el del empalme (${row[0]} A): ante una sobrecarga cortará primero el empalme.`);
+  if(gen.a<I)A('err',`El automático general (${nfx(gen.a)} A) es menor que la demanda (${nf(I,1)} A).`);
+  if(!genOmni(gen))A('err','El automático general debe cortar también el neutro (corte omnipolar).');
+  else if(tri&&!/^[34]/.test(gen.p))A('err','El automático general debe ser tetrapolar para un empalme trifásico.')}
+ return{...M,tri,c3,row,I,typ,sug,fx,cab,sy,feed,now,src,N,pn,gen,iss}}
+// Barras en línea separadas 2L: cada una con R = ρ/L (tabla 6.4, RIC 06) más la influencia de las vecinas, ρ/(2π·d).
+function rodR(rho,L,n){let m=0;for(let k=1;k<n;k++)m+=(n-k)/k;return(rho/L+rho/(2*Math.PI*2*L)*(2/n)*m)/n}
+function patCalc(p=P){const E=empCalc(p),S=E.S,iss=[],A=(l,t)=>iss.push({l,t}),k=1-S.mej/100,rho=S.rho;
+ const cs=circuits(p).groups.flatMap(g=>g.cs).filter(c=>c.sy!='dc'&&!PNT.includes(c.o.t)),mods=p.panels.flatMap(x=>x.rails.flat()),ps=p.panels.filter(x=>x.rails.flat().length);
+ const tn=S.esq=='tn',omni=genOmni(E.gen),all30=!!cs.length&&cs.every(c=>c.rcd&&(c.rcd.ma||30)<=30),r300=mods.some(m=>m.t=='rcd'&&m.ma==300),sob=!!ps.length&&ps.every(x=>['spd','pvp'].every(t=>x.rails.flat().some(m=>m.t==t)));
+ const v1=tn&&E.inst<=10&&omni&&r300&&all30,v2=tn&&omni&&sob,ls=v1||v2?80:20;
+ const ma=Math.max(30,...cs.map(c=>c.rcd?.ma||0)),vs=S.hum?24:50,lp=vs/(ma/1000),lim=Math.min(ls,lp);
+ let R,n=1,Lt=0,uni=0,txt;
+ if(S.el=='pica'){if(S.n)n=S.n;else while(n<20&&rodR(rho,S.L,n)*k>lim)n++;R=rodR(rho,S.L,n)*k;txt=`${n} barra${n>1?'s':''} de ${nfx(S.L)} m`}
+ else if(S.el=='malla'){const na=Math.max(1,Math.round(S.ma/S.md))+1,nb=Math.max(1,Math.round(S.mb/S.md))+1;Lt=na*S.mb+nb*S.ma;uni=na*nb;R=(rho/4*Math.sqrt(Math.PI/(S.ma*S.mb))+rho/Lt)*k;txt=`Malla de ${nfx(S.ma)} × ${nfx(S.mb)} m`}
+ else{Lt=S.hl;R=2*rho/Lt*k;txt=`Conductor de ${nfx(S.hl)} m`}
+ const sT=Math.max(4,+E.feed?.s||0,E.sug||0),pr=p.runs.filter(r=>r.k=='e'&&[r.a,r.b].some(id=>nodeIn(p,id)?.t=='pat'));
+ const ms=[...p.nodes,...p.panels].map(x=>x.dg?.m?.rpt).filter(x=>x!=null),med=ms.length?Math.max(...ms):null;
+ if(R>lim+1e-6)A('err',`La resistencia calculada (${nf(R,1)} Ω) supera el máximo de ${nf(lim,0)} Ω: ${S.el=='pica'?(S.n?'agrega barras':'usa barras más largas, una malla')+' o un mejorador de suelo':S.el=='malla'?'agranda la malla o usa un mejorador de suelo':'alarga el conductor a '+nf(Math.ceil(2*rho*k/lim),0)+' m o usa una malla'}.`);
+ if(med!=null)A(med>lim?'err':'ok',`Medida en terreno: ${nf(med,1)} Ω, ${med>lim?'sobre el':'dentro del'} máximo de ${nf(lim,0)} Ω.`);
+ if(!tn&&!all30)A('err','En esquema TT todos los circuitos necesitan diferencial de 30 mA o menos (RIC 05, 8.7.7).');
+ if(!tn&&S.dst=='casa')A('warn','En viviendas el esquema debe ser TN-S (RIC 10, 5.2.1 f).');
+ if(ls==20&&tn&&(R>20||n>3))A(R>20?'warn':'ok','Se aceptan hasta 80 Ω si el general corta el neutro y todos los tableros tienen supresor de transientes y protector de sobretensión (RIC 06, 6.2.2).');
+ for(const r of pr)if(r.s<sT)A('err',`El cable a la puesta a tierra es de ${secTxt(r.s)} mm² y debe ser de ${secTxt(sT)} mm² o más.`);
+ return{E,S,rho,k,ls,lp,lim,v1,v2,ma,vs,R,n,Lt,uni,txt,sT,su:S.el=='pica'?16:25,pr,med,iss}}
+
+const ELN={pica:'Barras verticales',malla:'Malla enterrada',hor:'Conductor horizontal'};
+const empRows=E=>[
+ ['Potencia instalada',`Alumbrado y enchufes ${kw(E.al)} + equipos ${kw(E.ot)}`,kw(E.inst)],
+ ['Demanda de alumbrado y enchufes',(E.st.map(([q,f])=>`${kw(q)} × ${nfx(f)}`).join(' + ')||'Sin cargas')+` · ${(FDEM[E.S.dst]||FDEM.otro).n}, tabla 3.1 RIC 03`,kw(E.dal)],
+ ['Demanda de equipos',`${kw(E.ot)} × ${nf(E.S.fd,0)} % · factor definido en el proyecto`,kw(E.dot)],
+ ['Demanda total','Suma de ambas',kw(E.D)],
+ ['Corriente',E.tri?`P ÷ (√3 × 380 V × ${nfx(PF)})`:`P ÷ (220 V × ${nfx(PF)})`,nf(E.I,1)+' A'],
+ ...(E.row?[['Empalme',`Primer valor normalizado que cubre la demanda${E.S.dst=='casa'?' · mínimo 25 A en viviendas':''} · anexo 1.3 RIC 01`,`${E.tri?'Trifásico':'Monofásico'} ${E.row[0]} A · ${nfx(E.row[1])} kW`],
+  ['Tipo de empalme',E.S.acm=='S'?'Acometida subterránea':'Acometida aérea',E.typ]]:[]),
+ ...(E.sug?[['Alimentador',`Mínimo 4 mm², soporta ${nf(E.fx.iz,0)} A${E.feed?`, caída ${nf(E.fx.dvp,2)} % (máximo 3 %)`:''}`,condTxt(E.sy,E.sug,E.cab)]]:[])];
+const patRows=T=>[
+ ['Máximo de tierra de servicio',T.v1?'Hasta 10 kW, TN, corte omnipolar, diferencial de 300 mA y circuitos de 30 mA · RIC 06, 6.2.1':T.v2?'TN, corte omnipolar y protección de sobretensión en todos los tableros · RIC 06, 6.2.2':'Regla general · RIC 06, 6.1',nf(T.ls,0)+' Ω'],
+ ['Máximo de tierra de protección',`${T.vs} V ÷ ${nfx(T.ma/1000)} A (diferencial de ${T.ma} mA) · RIC 06, 7.3`,nf(T.lp,0)+' Ω'],
+ ['Resistividad del terreno',T.S.ter=='med'?'Medida en terreno':(SUELO[T.S.ter]||SUELO.arcc).n+' · referencial',nf(T.rho,0)+' Ω·m'],
+ ...(T.S.el=='pica'?[['Una barra',`ρ ÷ L = ${nf(T.rho,0)} ÷ ${nfx(T.S.L)} · tabla 6.4 RIC 06`,nf(T.rho/T.S.L,1)+' Ω'],['Separación entre barras','El doble del largo · RIC 06, 8.3.2',nf(2*T.S.L,1)+' m']]
+ :T.S.el=='malla'?[['Conductor de la malla',`Cuadros de ${nfx(T.S.md)} m, a 0,5 m o más de profundidad`,nf(T.Lt,1)+' m']]:[]),
+ ['Resistencia calculada',(T.S.el=='pica'?`${T.txt}${T.n>1?' en línea, con la influencia entre ellas':''}`:T.S.el=='malla'?'Fórmula de Laurent: ρ/4 × √(π/A) + ρ/L':'2ρ ÷ L · tabla 6.4 RIC 06')+(T.S.mej?` · mejorador −${nf(T.S.mej,0)} %`:''),nf(T.R,1)+' Ω'],
+ ['Conductor de puesta a tierra','Igual al alimentador, mínimo 4 mm² · RIC 06, 6.6.2 y 7.11',secTxt(T.sT)+' mm²'],
+ [T.S.el=='pica'?'Conductor entre barras':'Conductor enterrado','Cobre desnudo · RIC 06, '+(T.S.el=='pica'?'8.3.2':'8.7'),T.su+' mm²']];
+const rowsTb=R=>`<table class="ctb"><tbody>${R.map(([a,b,c])=>`<tr><td><b>${esc(a)}</b><small>${esc(b)}</small></td><td class="n">${esc(c)}</td></tr>`).join('')}</tbody></table>`;
+const issUl=L=>L.length?`<ul class="ccis">${L.map(i=>`<li class="${i.l}">${esc(i.t)}</li>`).join('')}</ul>`:'';
+
+function patSVG(T){const S=T.S,K='#15191d',GC='#16a34a',CC='#b4631b',X=(x,y,t,o='')=>`<text x="${x}" y="${y}" ${/font-size/.test(o)?'':'font-size="11"'} fill="${K}" ${o}>${esc(t)}</text>`;
+ let s=`<svg viewBox="0 0 560 230" width="560" style="max-width:100%;height:auto;background:#fff" font-family="Manrope,Arial,sans-serif" role="img" aria-label="Esquema de la puesta a tierra"><rect x="0" y="58" width="560" height="172" fill="#f3ebdf"/><path d="M0 58H560" stroke="#7a5c3a" stroke-width="2.5"/>`;
+ s+=`<rect x="14" y="8" width="56" height="38" rx="3" fill="#fff" stroke="${K}" stroke-width="1.6"/>`+X(42,31,'Tablero','text-anchor="middle" font-size="10" font-weight="700"')+`<path d="M42 46V74H96" fill="none" stroke="${GC}" stroke-width="3"/>`+X(78,30,`Cu ${secTxt(T.sT)} mm²`,'font-weight="700"');
+ if(S.el=='malla'){const x0=150,y0=80,w=300,h=118,na=Math.min(12,Math.max(1,Math.round(S.ma/S.md))),nb=Math.min(8,Math.max(1,Math.round(S.mb/S.md)));
+  for(let i=0;i<=na;i++)s+=`<path d="M${x0+w*i/na} ${y0}v${h}" stroke="${CC}" stroke-width="2"/>`;for(let i=0;i<=nb;i++)s+=`<path d="M${x0} ${y0+h*i/nb}h${w}" stroke="${CC}" stroke-width="2"/>`;
+  s+=`<path d="M96 74H${x0}V${y0}" fill="none" stroke="${GC}" stroke-width="3"/>`+X(x0+w/2,y0+h+18,nfx(S.ma)+' m','text-anchor="middle" font-weight="700"')+X(x0+w+8,y0+h/2,nfx(S.mb)+' m','font-weight="700"')+X(x0+w+8,y0+h/2+16,'vista en planta','font-size="9"')}
+ else if(S.el=='hor')s+=`<path d="M96 74V120H480" fill="none" stroke="${CC}" stroke-width="3"/>`+X(290,140,`${nfx(S.hl)} m de cobre desnudo 25 mm²`,'text-anchor="middle" font-weight="700"')+`<path d="M510 60V118M506 60h8M506 118h8" stroke="${K}"/>`+X(504,93,'0,5 m','text-anchor="end"');
+ else{const v=Math.min(T.n,6),g=v>1?Math.min(150,330/(v-1)):0,x0=118,yb=170;
+  if(v>1)s+=`<path d="M${x0} 78H${x0+g*(v-1)}" stroke="${CC}" stroke-width="2.4"/>`;s+=`<path d="M96 74H${x0}" stroke="${GC}" stroke-width="3"/>`;
+  for(let i=0;i<v;i++){const x=x0+i*g;s+=`<path d="M${x} 72V${yb}" stroke="${CC}" stroke-width="5"/><path d="M${x-4} ${yb}h8l-4 8z" fill="${CC}"/>`}
+  s+=`<rect x="${x0-13}" y="58" width="26" height="24" fill="none" stroke="${K}" stroke-width="1.6"/>`+X(x0-13,51,'Cámara de registro','font-size="9.5"');
+  const xe=x0+g*(v-1)+18;s+=`<path d="M${xe} 72V${yb+6}M${xe-4} 72h8M${xe-4} ${yb+6}h8" stroke="${K}"/>`+X(xe+6,126,nfx(S.L)+' m','font-weight="700"');
+  if(v>1)s+=`<path d="M${x0} 196H${x0+g}M${x0} 191v10M${x0+g} 191v10" stroke="${K}"/>`+X(x0+g/2,214,nf(2*S.L,1)+' m','text-anchor="middle" font-weight="700"');if(T.n>v)s+=X(xe+6,146,`+ ${T.n-v} más`)}
+ return s+'</svg>'}
+
+function supView(){const E=empCalc(),T=patCalc(),S=E.S,bad=L=>L.some(i=>i.l=='err')?'#c0262d':L.some(i=>i.l=='warn')?'#c77d00':'#16a34a';
+ const sl=(k,n,o)=>`<label class="f">${n}<select id="su_${k}">${(Array.isArray(o)?o:Object.entries(o)).map(([v,t])=>`<option value="${v}" ${v==S[k]?'selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
+ const nu=(k,n,o='')=>`<label class="f">${n}<input id="su_${k}" type="number" inputmode="decimal" ${o} value="${S[k]??''}"></label>`;
+ const kp=L=>`<div class="kp2">${L.map(([b,t,c])=>`<div style="border-top-color:${c||'var(--line)'}"><b>${b}</b>${t}</div>`).join('')}</div>`;
+ return`<h3>Empalme según potencia</h3><div class="grid2">${sl('dst','Tipo de instalación',Object.fromEntries(Object.entries(FDEM).map(([k,v])=>[k,v.n])))}${sl('fv','Suministro',{'':'Automático',mono:'Monofásico 220 V',tri:'Trifásico 380 V'})}${sl('acm','Acometida',{A:'Aérea',S:'Subterránea'})}${nu('fd','Uso simultáneo de equipos (%)','min="10" max="100" step="5"')}</div>
+ ${kp([[nf(E.inst,2)+'<i> kW</i>','Potencia instalada'],[nf(E.D,2)+'<i> kW</i>','Demanda'],[E.row?E.row[0]+'<i> A</i>':'—',E.row?`Empalme ${E.tri?'trifásico':'monofásico'} de ${nfx(E.row[1])} kW`:'Empalme',bad(E.iss)],[E.sug?secTxt(E.sug)+'<i> mm²</i>':'—','Alimentador mínimo']])}
+ ${rowsTb(empRows(E))}${issUl(E.iss)}
+ <div class="acts"><button class="btn" data-act="empap" ${E.row?'':'disabled'}>Aplicar al plano y tablero</button><label class="ck2"><input type="checkbox" id="su_e" ${S.e?'checked':''}> Incluir en revisión y documento</label></div>
+ <h3 class="mt2">Puesta a tierra</h3><div class="grid2">${sl('ter','Terreno',Object.fromEntries(Object.entries(SUELO).map(([k,v])=>[k,v.n+(v.r?` (${nf(v.r,0)} Ω·m)`:'')])))}${nu('rho','Resistividad (Ω·m)','min="1" max="20000" step="1"')}${sl('el','Electrodo',ELN)}
+ ${S.el=='pica'?`${sl('L','Largo de cada barra',[[1.5,'1,5 m'],[2.4,'2,4 m'],[3,'3 m']])}${sl('dia','Diámetro',[['58','5/8"'],['34','3/4"']])}${nu('n','Cantidad de barras','min="1" max="20" step="1" placeholder="Automática"')}`:S.el=='malla'?nu('ma','Largo de la malla (m)','min="1" step="0.5"')+nu('mb','Ancho de la malla (m)','min="1" step="0.5"')+nu('md','Cuadro (m)','min="0.5" step="0.5"'):nu('hl','Largo del conductor (m)','min="1" step="1"')}
+ ${nu('mej','Reducción por mejorador (%)','min="0" max="80" step="5"')}${sl('esq','Esquema de conexión',{tn:'TN-S (neutralización)',tt:'TT'})}${sl('hum','Lugar',{0:'Seco (50 V)',1:'Húmedo (24 V)'})}</div>
+ ${kp([[nf(T.R,1)+'<i> Ω</i>','Resistencia calculada',T.R>T.lim?'#c0262d':'#16a34a'],[nf(T.lim,0)+'<i> Ω</i>','Máximo permitido'],[S.el=='pica'?T.n:nf(T.Lt,0)+'<i> m</i>',S.el=='pica'?`Barra${T.n>1?'s':''} de ${nfx(S.L)} m`:'Cobre enterrado'],[secTxt(T.sT)+'<i> mm²</i>','Conductor de tierra']])}
+ <div class="board uni">${patSVG(T)}</div>${rowsTb(patRows(T))}${issUl(T.iss)}
+ <div class="acts"><button class="btn" data-act="patap">Aplicar a la cubicación</button><label class="ck2"><input type="checkbox" id="su_t" ${S.t?'checked':''}> Incluir en revisión, materiales y documento</label></div>
+ <p class="mut sm">Valores de los pliegos RIC 01, 03, 05, 06 y 10 de la SEC. La resistencia es una estimación: antes de construir se mide la resistividad del terreno y al terminar se mide la puesta a tierra. Un instalador autorizado debe validar el resultado.</p>`}
 
 /* ---------- materials, totals, checks ---------- */
 function mats(p=P){const L=[];const add=(k,g,n,d,q,u,c)=>{if(!q)return;const x=L.find(i=>i.k==k);if(x)x.q+=q;else L.push({k,g,n,d,q,u,c})};
  const T=id=>nodeIn(p,id)?.t,far=r=>NT[T(r.a)]?.dist?T(r.b):T(r.a);
  const duct=(s,n)=>s<=2.5&&n<=3?20:s<=6&&n<=3||s<=4&&n<=5||s<=2.5?25:s<=10?32:s<=25?40:s<=50?50:63;
  for(const r of p.runs){const len=runLen(r,p);if(!len)continue;
-  if(r.k=='e'){const ck=CE[r.c]?r.c:'nya',C=CE[ck],sy=SYS[r.sy]?r.sy:'mono',cs=COND[sy],s=+r.s||2.5;
-   if(C.uni)for(const[ro,nm,col,hex]of cs){const ss=ro=='t'?tierraDe(s):s,old=ck=='nya'&&{f:'cf',n:'cn',t:'ct'}[ro];
+  if(r.k=='e'){const ck=CE[r.c]?r.c:'nya',C=CE[ck],sy=SYS[r.sy]?r.sy:'mono',pt=[T(r.a),T(r.b)].includes('pat'),cs=pt?COND.mono.slice(2):COND[sy],s=+r.s||2.5;
+   if(C.uni||pt)for(const[ro,nm,col,hex]of cs){const ss=ro=='t'&&!pt?tierraDe(s):s,old=ck=='nya'&&{f:'cf',n:'cn',t:'ct'}[ro];
     add(old?old+ss:`${ck}-${ro}-${ss}`,'Conductores',`${nm} ${secTxt(ss)} mm²`,`${C.n} · ${col}`,len,'m',hex)}
    else add(`${ck}${cs.length}x${s}`,'Conductores',`Cable ${C.n} ${cs.length}×${secTxt(s)} mm²`,SYS[sy].n,len,'m','#59616a');
    const d=duct(s,cs.length);add('pvc'+d,'Tuberías','Tubería PVC Ø'+d+' mm',sy=='dc'?'Corriente continua':'Energía',len,'m')}
@@ -411,13 +527,19 @@ function mats(p=P){const L=[];const add=(k,g,n,d,q,u,c)=>{if(!q)return;const x=L
    if(C.h==1)add('sc','Red: conectores y patch cords','Conector rápido SC/APC','',2,'ud.');
    else{add('pig-'+C.con.replace('/',''),'Red: conectores y patch cords','Pigtail '+C.con,'Uno por hilo en cada extremo',2*C.h,'ud.');add('fusion','Red: conectores y patch cords','Empalme por fusión','',2*C.h,'ud.')}}
   else if(r.k=='cx'){const ck=CX[r.c]?r.c:'rg6',C=CX[ck];add('cx-'+ck,'Red: coaxial y TV','Cable '+C.n,C.d,len,'m','#5b4b8a');add('conF','Red: coaxial y TV','Conector F de compresión','',2,'ud.');add('pvcd20','Tuberías','Tubería PVC Ø20 mm','Señal de TV',len,'m')}}
+ const SU=supOf(p),EP=SU.e?empCalc(p):{};
  for(const n of p.nodes){const N=NT[n.t];if(!N)continue;
   const g=N.z=='r'?'Energía renovable':N.g=='e'?'Puntos eléctricos':['ant','tv'].includes(n.t)?'Red: coaxial y TV':'Red: equipos';
-  if(N.m)add(n.t,g,N.m,'',1,'ud.');if(N.dev)add('dev_'+n.t,'Red: equipos',N.dev,'',1,'ud.')}
+  if(N.m&&!(n.t=='pat'&&SU.t))add(n.t,g,N.m,SU.e&&EP.row&&['med','med3'].includes(n.t)?`${EP.typ} · ${EP.row[0]} A · ${nfx(EP.row[1])} kW`:'',1,'ud.');if(N.dev)add('dev_'+n.t,'Red: equipos',N.dev,'',1,'ud.')}
  for(const pn of p.panels){let ph=0,ne=0;for(const m of pn.rails.flat()){const M=mi(m);add(M.key,'Protecciones',M.n,M.d,1,'ud.');ph+=M.np;ne+=M.neu}
   add('tcf','Conductores de tablero (estimados)','Fase 2,5 mm²','Café',r2(ph*.3),'m','#8b5a2b');add('tcn','Conductores de tablero (estimados)','Neutro 2,5 mm²','Azul',r2(ne*.3),'m','#1d4ed8');add('tct','Conductores de tablero (estimados)','Tierra 2,5 mm²','Verde/amarillo',.6,'m','#16a34a');
   add('caja'+pn.rails.length+'x'+pn.per,'Tableros y accesorios','Tablero eléctrico '+pn.rails.length+'×'+pn.per+' módulos','',1,'ud.');add('bdist','Tableros y accesorios','Barra de distribución','',1,'ud.');add('btierra','Tableros y accesorios','Barra de tierra 9 polos','',1,'ud.')}
- if(p.panels.length&&!p.nodes.some(n=>n.t=='pat'))add('jab','Tableros y accesorios','Jabalina de puesta a tierra','',1,'ud.');
+ if(SU.t){const Q=patCalc(p),G='Tableros y accesorios',pz=SU.el=='pica',dn=SU.dia=='34'?'3/4"':'5/8"';
+  if(pz)add(`bar-${SU.dia}-${SU.L}`,G,`Barra Copperweld ${dn} × ${nfx(SU.L)} m`,'Puesta a tierra',Q.n,'ud.');
+  add('camt',G,'Cámara de registro de puesta a tierra','30 × 30 cm o Ø160 mm como mínimo',1,'ud.');
+  if(pz)add('conb-'+SU.dia,G,`Conector barra a cable ${dn}`,'Puesta a tierra',Q.n,'ud.');else if(Q.uni)add('uext',G,'Unión soldada en cruz','Malla de tierra',Q.uni,'ud.');
+  add('cud'+Q.su,'Conductores',`Cobre desnudo ${Q.su} mm²`,'Enterrado, puesta a tierra',pz?(Q.n-1)*2*SU.L:Q.Lt,'m','#b4631b');if(SU.mej)add('mejs',G,'Mejorador de suelo','Cantidad según fabricante',1,'gl.')}
+ else if(p.panels.length&&!p.nodes.some(n=>n.t=='pat'))add('jab','Tableros y accesorios','Jabalina de puesta a tierra','',1,'ud.');
  for(const rk of p.racks){add('rk'+rk.size,'Red: equipos',(rk.size<=22?'Rack mural ':'Rack de piso ')+rk.size+'U','19 pulgadas',1,'ud.');for(const it of rk.items)add('it_'+it.t,'Red: equipos',RKI[it.t].n,'',1,'ud.');if(rk.items.length)add('torn','Red: equipos','Tornillos y tuercas jaula','Pack de 20',1,'ud.')}
  for(const x of L)x.q=r2(x.q);
  for(const x of L.filter(x=>x.k=='utp'||x.k.startsWith('utp-'))){const c=Math.ceil(x.q/305);x.d=(x.d?x.d+' · ':'')+'≈ '+c+(c>1?' cajas':' caja')+' de 305 m'}
@@ -459,6 +581,7 @@ function checks(p=P){const o=[],A=(l,t)=>o.push({l,t});
   if(!M.some(x=>x.v=='rcd'))A('err',`${pn.name}: sin protección diferencial de 30 mA.`);
   else if(!M.some(x=>x.v=='rcd'&&(x.ma||30)<=30))A('err',`${pn.name}: los diferenciales son de más de 30 mA y no protegen a las personas.`)}
  for(const g of circuits(p).groups){const nm=g.pn?.name||g.N.l||'Tablero';for(const i of g.iss)A(i.l,`${nm}: ${i.t}`);for(const c of g.cs)for(const i of c.iss)A(i.l,`${nm} ${c.code} ${c.name}: ${i.t}`)}
+ const SU=supOf(p);if(SU.e)for(const i of empCalc(p).iss)A(i.l,'Empalme: '+i.t);if(SU.t)for(const i of patCalc(p).iss)if(i.l!='ok')A(i.l,'Puesta a tierra: '+i.t);
  const mods=p.panels.flatMap(pn=>pn.rails.flat());
  if(p.runs.some(r=>r.k=='e'&&r.sy=='dc')&&!mods.some(m=>['dcb','dcs'].includes(m.t)||m.t=='fus'&&m.tp=='gPV'))A('warn','Hay circuitos de corriente continua y ningún tablero tiene protección DC (seccionador, automático DC o fusible gPV).');
  if(p.nodes.some(x=>x.t=='pv')){if(!mods.some(m=>m.t=='spd'&&m.p=='DC'))A('warn','Instalación solar sin supresor de transientes DC.');if(!p.nodes.some(x=>x.t=='medb'))A('warn','Para inyectar energía solar a la red se necesita medidor bidireccional (net billing).')}
@@ -473,7 +596,7 @@ function diag(p=P){const F=[],EL=elec(p),T=id=>nodeIn(p,id);
   for(const k of d.sy||[]){const Y=DSY[k];if(Y)add(Y.s,ref,el,Y.n,Y.f,Y.x)}
   if(d.st=='mal')add(2,ref,el,'Marcado en mal estado','Reemplazar o reparar antes de seguir usándolo.','');
   if(m.riso!=null){if(m.riso<.5)add(3,ref,el,`Aislación de ${nf(m.riso,2)} MΩ (mínimo 0,5 MΩ)`,'Hay fuga entre conductores o a tierra: ubicar el tramo dañado y reemplazarlo.','Tramo de cable nuevo');else if(m.riso<1)add(2,ref,el,`Aislación baja: ${nf(m.riso,2)} MΩ`,'La aislación se está degradando: programar el recableado.','')}
-  if(m.rpt!=null){if(m.rpt>80)add(3,ref,el,`Puesta a tierra de ${nf(m.rpt,0)} Ω`,'Tierra deficiente: mejorarla con más barras o mejorador de suelo.','Barra Copperweld y mejorador de suelo');else if(m.rpt>25)add(1,ref,el,`Puesta a tierra de ${nf(m.rpt,0)} Ω (recomendado 25 Ω o menos)`,'Mejorar la puesta a tierra.','')}
+  if(m.rpt!=null){const lm=patCalc(p).lim;if(m.rpt>lm)add(m.rpt>80?3:2,ref,el,`Puesta a tierra de ${nf(m.rpt,1)} Ω (máximo ${nf(lm,0)} Ω)`,'Mejorarla con más barras, una malla o mejorador de suelo, y volver a medir.','Barra Copperweld y mejorador de suelo')}
   if(m.trcd!=null&&m.trcd>300)add(3,ref,el,`El diferencial dispara en ${nf(m.trcd,0)} ms (máximo 300 ms)`,'Reemplazar el interruptor diferencial.','Interruptor diferencial 30 mA');
   if(m.vm!=null){if(m.vm<5)add(2,ref,el,'Sin tensión','Revisar la continuidad del circuito.','');else if(m.vm<300&&Math.abs(m.vm-220)>22)add(2,ref,el,`Tensión de ${nf(m.vm,0)} V (fuera de 220 V ± 10 %)`,'Revisar conexiones, neutro y caída de tensión.','')}
   if(m.tc!=null){if(m.tc>80)add(3,ref,el,`Temperatura de ${nf(m.tc,0)} °C`,'Punto caliente: reapretar o reemplazar de inmediato.','Reemplazo de pieza dañada');else if(m.tc>60)add(2,ref,el,`Temperatura de ${nf(m.tc,0)} °C`,'Revisar el apriete de bornes y la carga.','')}
@@ -589,8 +712,9 @@ function vTab(){const pn=curPanel();
  if(ri>=pn.rails.length)ri=0;const rs=railOf(msel),m=rs&&pn.rails[rs[0]][rs[1]],M=m&&mi(m);
  const g=circuits().groups.find(x=>x.pn==pn),cv=m&&g&&g.cs.find(c=>c.cb?.m.id==m.id);
  const head=`<div class="wrap${tv=='front'?'':' wide'}"><div class="chips scroll">${P.panels.map((x,i)=>`<button class="chip" aria-pressed="${x==pn}" data-act="selpanel" data-i="${i}">${esc(x.name)}</button>`).join('')}<button class="chip" data-act="addpanel">+ Tablero</button></div>
- <div class="seg" role="group" aria-label="Vista del tablero">${[['front','Frente'],['uni','Unilineal'],['cc','Cuadro de cargas']].map(([k,n])=>`<button data-act="tv" data-v="${k}" aria-pressed="${tv==k}">${n}</button>`).join('')}</div>`;
+ <div class="seg" role="group" aria-label="Vista del tablero">${[['front','Frente'],['uni','Unilineal'],['cc','Cuadro de cargas'],['sup','Empalme y tierra']].map(([k,n])=>`<button data-act="tv" data-v="${k}" aria-pressed="${tv==k}">${n}</button>`).join('')}</div>`;
  const link=pnNodes().length>1?`<label class="f" style="max-width:320px">Corresponde en el plano a<select id="pn_node">${pnNodes().map(n=>`<option value="${n.id}" ${g&&g.N==n?'selected':''}>${esc(n.l||NT[n.t].s)}</option>`).join('')}</select></label>`:'';
+ if(tv=='sup'){V.innerHTML=head+`<div class="supv">${supView()}</div></div>`;return}
  if(tv!='front'){V.innerHTML=head+(!g?`<p class="mut">Dibuja este tablero en el plano y únele puntos eléctricos para ver sus circuitos.</p>`:tv=='uni'?`<div class="board uni">${uniSVG(g)}</div><p class="mut sm">Se arma solo desde el frente del tablero y los circuitos del plano. El diferencial protege a los automáticos que están a su derecha en el mismo riel.</p>`:`<p class="mut sm">Cada cable que sale del tablero en el plano es un circuito. Elige qué automático lo protege; la revisión compara su amperaje con la corriente y con lo que soporta el cable.</p>${ccTable(g,1)}`)+link+'</div>';return}
  V.innerHTML=`${head}
  <div class="two"><div><div class="board">${panelSVG(pn,msel,1)}</div>
@@ -618,7 +742,7 @@ function vDiag(){const F=diag(),c=[3,2,1].map(s=>F.filter(f=>f.s==s).length),don
  <div class="kp2">${[3,2,1].map((s,i)=>`<div style="border-color:${SEVC[s]}"><b style="color:${SEVC[s]}">${c[i]}</b>${SEVN[s]}</div>`).join('')}<div><b>${done}</b>Revisados</div></div>
  <div class="acts">${P.panels.map(pn=>`<button class="btn alt" data-act="dgnp" data-id="${pn.id}">Revisar ${esc(pn.name)}${hasDg(pn)?' ✓':''}</button>`).join('')}${F.some(f=>f.x)?'<button class="btn" data-act="dgall">Agregar todos los repuestos al presupuesto</button>':''}</div>
  ${F.length?F.map((f,i)=>`<div class="dgi" style="border-left-color:${SEVC[f.s]}"><div class="dgh"><span class="pill" style="color:${SEVC[f.s]}">${SEVN[f.s]}</span><b>${esc(f.el)}</b></div><p><b>${esc(f.pr)}.</b> ${esc(f.f)}</p><div class="dgx">${f.x?`<span class="mut">Cambiar: ${esc(f.x)}</span><button class="chip" data-act="dgadd" data-i="${i}">${P.extra.some(x=>x.n==f.x+' · '+f.el)?'En el presupuesto ✓':'Agregar al presupuesto'}</button>`:''}${f.ref.k!='p'?`<button class="chip" data-act="dgsee" data-id="${f.ref.id}">Ver en el plano</button>`:`<button class="chip" data-act="dgnp" data-id="${f.ref.id}">Abrir revisión</button>`}</div></div>`).join(''):'<p class="ok">Sin fallas detectadas. Registra el estado de cada elemento para un diagnóstico completo.</p>'}
- <p class="mut sm mt">Límites de referencia: aislación de 0,5 MΩ o más, disparo del diferencial en 300 ms o menos, caída de tensión de 5 % o menos y puesta a tierra de 25 Ω o menos. Verifica siempre con la norma vigente (RIC de la SEC) y un instalador autorizado.</p></div>`}
+ <p class="mut sm mt">Límites de referencia: aislación de 0,5 MΩ o más, disparo del diferencial en 300 ms o menos, caída de tensión de 5 % o menos y puesta a tierra de 20 Ω o menos (hasta 80 Ω en los casos del RIC 06, 6.2). Verifica siempre con la norma vigente (RIC de la SEC) y un instalador autorizado.</p></div>`}
 function totHTML(t){return`<div class="row"><span>Materiales</span><b>${money(t.m)}</b></div><div class="row"><span>Mano de obra</span><b>${money(t.lab)}</b></div>${t.d?`<div class="row"><span>Descuento ${nf(P.dsc,0)}%</span><b>−${money(t.d)}</b></div>`:''}<div class="row"><span>IVA ${nf(P.iva,0)}%</span><b>${money(t.iva)}</b></div><div class="row"><span><b>Total${t.miss?' parcial':''} · CLP</b></span><span class="big">${money(t.tot)}</span></div>`}
 function vPre(){const t=totals(),d=P.doc,L=t.L.filter(l=>!l.ex);let g='',rows='';
  for(const l of L){if(l.g!=g){g=l.g;rows+=`<h3>${esc(g)}</h3>`}const pr=+P.pr[l.k]||0;
@@ -645,6 +769,7 @@ function docPages(){const d=P.doc,t=totals(),cnt=k=>P.nodes.filter(n=>n.t==k).le
  `${head()}<h4>Tableros eléctricos</h4><div class="figs">${P.panels.map(pn=>`<figure>${panelSVG(pn)}<figcaption>${esc(pn.name)} · ${pn.rails.length}×${pn.per} módulos</figcaption></figure>`).join('')||'<p>Sin tableros.</p>'}</div><h4>Racks de red</h4><div class="figs">${P.racks.map(rk=>`<figure style="max-width:330px">${rackSVG(rk)}<figcaption>${esc(rk.name)} · ${rk.size}U</figcaption></figure>`).join('')||'<p>Sin racks.</p>'}</div>`,
  `${head()}<h4>Materiales y mano de obra</h4>${matTable(t)}<div class="tt"><div><span>Materiales</span><b>${money(t.m)}</b></div><div><span>Mano de obra</span><b>${money(t.lab)}</b></div>${t.d?`<div><span>Descuento ${nf(P.dsc,0)}%</span><b>−${money(t.d)}</b></div>`:''}<div><span>Neto</span><b>${money(t.net)}</b></div><div><span>IVA ${nf(P.iva,0)}%</span><b>${money(t.iva)}</b></div><div class="T"><span>Total${t.miss?' parcial':''} · CLP</span><span>${money(t.tot)}</span></div>${t.miss?`<small class="pc" style="text-align:right;margin-top:4px">${t.miss} partidas pendientes de cotizar.</small>`:''}</div>${obs.length?`<h4>Observaciones técnicas</h4><ul>${obs.map(c=>`<li>${esc(c.t)}</li>`).join('')}</ul>`:''}<p style="font-size:11px;color:#5b6570;margin-top:14px">Validez de la oferta: 15 días desde la fecha del documento.</p>`];
  for(const g of circuits().groups.filter(g=>g.pn).reverse())pages.splice(2,0,`${head()}<h4>${esc(g.pn.name)}: diagrama unilineal</h4><div class="uni">${uniSVG(g)}</div><h4>Cuadro de cargas</h4>${ccTable(g,0)}`);
+ if(P.sup?.e||P.sup?.t){const E=empCalc(),Q=patCalc(),nt=L=>L.filter(i=>i.l!='ok');pages.splice(pages.length-2,0,`${head()}${P.sup.e?`<h4>Empalme según potencia</h4>${rowsTb(empRows(E))}${issUl(nt(E.iss))}`:''}${P.sup.t?`<h4>Puesta a tierra</h4><div class="uni ptd">${patSVG(Q)}</div>${rowsTb(patRows(Q))}${issUl(Q.iss)}`:''}<p style="font-size:10px;color:#5b6570;margin-top:10px">Cálculo según los pliegos RIC 01, 03, 05, 06 y 10 de la SEC. La resistencia es una estimación que se confirma midiendo en terreno.</p>`)}
  const F=diag();if(F.length)pages.splice(pages.length-1,0,`${head()}<h4>Diagnóstico y recomendaciones</h4><table><thead><tr><th>Riesgo</th><th>Elemento</th><th>Problema y qué hacer</th></tr></thead><tbody>${F.map(f=>`<tr><td style="color:${SEVC[f.s]};font-weight:800;white-space:nowrap">${SEVN[f.s]}</td><td>${esc(f.el)}</td><td><b>${esc(f.pr)}.</b> ${esc(f.f)}${f.x?`<small>Cambiar: ${esc(f.x)}</small>`:''}</td></tr>`).join('')}</tbody></table><p style="font-size:10px;color:#5b6570;margin-top:10px">Valores de referencia. Toda intervención debe hacerla un instalador autorizado según la norma vigente.</p>`);
  return pages.map((h,i)=>`<div class="pgw"><div class="pg">${h}<div class="pf"><span>${esc([d.emp,d.tel].filter(Boolean).join(' · '))}</span><span>Página ${i+1} de ${pages.length}</span></div></div></div>`).join('')}
 function vDoc(){V.innerHTML=`<div class="wrap narrow" style="padding-bottom:8px"><h2>Documento</h2><p class="mut">Así se verá el presupuesto al guardarlo o compartirlo.</p><div class="acts"><button class="btn" data-act="pdf">Guardar PDF</button><button class="btn alt" data-act="share">Compartir</button><button class="btn alt" data-act="xlsx">Excel (.xlsx)</button><button class="btn alt" data-act="copy">Copiar resumen</button><button class="btn alt" data-act="docz" id="docz" hidden>Ver tamaño real</button></div></div><div id="docs">${docPages()}</div>`;fitDocs()}
@@ -705,7 +830,7 @@ function clean(c){const ok=s=>typeof s=='string'&&/^[\w-]{1,40}$/.test(s),A=a=>A
   panels:lines(c.panels,p=>{const o={id:p.id,name:S(p.name)||'Tablero',per:PERS.includes(+p.per)?+p.per:24,rails:(A(p.rails).length?A(p.rails):[[]]).slice(0,6).map(r=>A(r).filter(m=>m&&ok(m.id)).map(m=>modClean(OLDMOD[m.t]?{...OLDMOD[m.t],id:m.id}:m)).filter(Boolean))};const d=dg(p.dg);if(d)o.dg=d;return o}),
   racks:lines(c.racks,k=>{const size=RSIZES.includes(+k.size)?+k.size:42;return{id:k.id,name:S(k.name)||'Rack',size,items:A(k.items).filter(i=>i&&ok(i.id)&&RKI[i.t]).map(i=>({id:i.id,t:i.t,u:Math.min(size,Math.max(1,parseInt(i.u)||1))}))}}),
   pr,extra:lines(c.extra,x=>({id:x.id,n:S(x.n),q:N(x.q,0),u:S(x.u)||'ud.',p:N(x.p,0)})),lab:lines(c.lab,x=>({id:x.id,n:S(x.n),p:N(x.p,0)})),
-  dsc:N(c.dsc,0),iva:N(c.iva,19),doc:Object.fromEntries(['emp','tel','mail','cli','dir','fecha','tit'].map(k=>[k,S(c.doc?.[k])]))}}
+  dsc:N(c.dsc,0),iva:N(c.iva,19),...(supClean(c.sup)?{sup:supClean(c.sup)}:{}),doc:Object.fromEntries(['emp','tel','mail','cli','dir','fecha','tit'].map(k=>[k,S(c.doc?.[k])]))}}
 function importData(j){const list=Array.isArray(j)?j:Array.isArray(j?.p)?j.p:j&&j.id&&j.nodes?[j]:null;if(!list)return 0;let n=0;
  for(const r of list){const c=clean(r);if(!c)continue;const i=projects.findIndex(x=>x.id==c.id);
   if(i<0){projects.push(c);n++}else if((c.up||0)>(projects[i].up||0)){projects[i]=c;n++}}
@@ -722,6 +847,13 @@ const ACT={
  redo:()=>{if(!fut.length)return;hist.push(JSON.stringify(P));P=JSON.parse(fut.pop());touch();render()},
  tool:b=>{tool=b.dataset.t;pend=null;if(tool!='sel')sel=null;render()},
  tv:b=>{tv=b.dataset.v;render()},
+ empap:()=>{const E=empCalc();if(!E.row)return;let nt='';
+  change(()=>{P.sup={...P.sup,e:1};if(E.src&&['med','med3'].includes(E.src.t))E.src.t=E.tri?'med3':'med';if(E.feed&&E.sug){E.feed.sy=E.sy;E.feed.s=Math.max(E.sug,+E.feed.s||0);E.feed.c=E.cab}
+   if(E.gen&&E.pn){const g=E.gen,r=E.pn.rails.find(r=>r.includes(g)),o={a:g.a,p:g.p},a=FAM[g.t]?.a?.filter(x=>x<=E.row[0]&&x>=E.I).pop(),w=E.tri?'4P':'2P';
+    if(a&&(g.a>E.row[0]||g.a<E.I))g.a=a;if(FAM[g.t]?.p?.includes(w)&&(!genOmni(g)||/^[34]/.test(g.p)!=E.tri))g.p=w;
+    if(used(r)>E.pn.per){Object.assign(g,o);nt=' El general no cabe en su riel: cámbialo a mano.'}}});
+  toast(E.feed?'Empalme, alimentador y general actualizados.'+nt:'Empalme guardado. Falta unirlo al tablero en el plano.')},
+ patap:()=>{change(()=>{P.sup={...P.sup,t:1};const T=patCalc();for(const r of T.pr)if(r.s<T.sT)r.s=T.sT});toast('Puesta a tierra agregada a materiales y documento.')},
  gocc:b=>{const i=P.panels.findIndex(x=>x.id==b.dataset.p);if(i>=0)pi=i;tv='cc';view='tab';saveLocal();render()},
  grp:b=>{const g=TG.find(x=>x.k==b.dataset.g);if(!g)return;const ds=t=>{const N=NT[t];return[N.w?nf(N.w,0)+' W':'',N.poe?'PoE '+N.poe+' W':'',N.sy?SYS[N.sy].n:''].filter(Boolean).join(' · ')};
   sheet(g.n,`<div class="pal tp">${g.t.map(t=>`<button data-act="pick" data-t="${t}" aria-pressed="${tool==t}"><svg viewBox="-18 -18 36 36" aria-hidden="true">${glyph(t)}</svg><span>${esc(NT[t].n)}<small>${esc(ds(t))}</small></span></button>`).join('')}</div>`)},
@@ -820,6 +952,9 @@ document.addEventListener('change',e=>{const el=e.target,id=el.id,v=el.value;
   change(()=>{pn.rails=keep;ri=0});return}
  if(id=='pn_per'){fsnap=null;const pn=curPanel(),n=+v;if(pn.rails.some(r=>used(r)>n)){toast('Hay rieles con más de '+n+' módulos ocupados.');render();return}change(()=>{pn.per=n});return}
  if(id=='rk_size'){fsnap=null;const rk=curRack(),n=+v;if(rk.items.some(x=>x.u+RKI[x.t].h-1>n)){toast('Hay equipos sobre la U '+n+'. Bájalos o quítalos primero.');render();return}change(()=>{rk.size=n});return}
+ if(id.startsWith('su_')){const k=id.slice(3);fsnap=null;const o={...P.sup};
+  if(el.type=='checkbox')o[k]=el.checked?1:0;else if(SUPN[k]){if(v==='')delete o[k];else o[k]=+v}else o[k]=k=='L'||k=='hum'?+v:v;
+  if(k=='ter'&&SUELO[v]?.r)o.rho=SUELO[v].r;if(k=='rho')o.ter='med';change(()=>{const c=supClean(o);if(c)P.sup=c;else delete P.sup});return}
  if(id.startsWith('ps_')){const k=id.slice(3),n=parseFloat(v);if(!(n>=0)||(k=='esc'&&!(n>0)))return;fsnap=null;change(()=>{P[k]=n});return}
  if(fsnap&&fsnap!==JSON.stringify(P)){hist.push(fsnap);fut=[];hdr()}fsnap=null;
  if(id=='pn_name'||id=='rk_name'||id=='pj_name')render()});
